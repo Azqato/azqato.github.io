@@ -5,6 +5,22 @@ Format: `[version] - YYYY-MM-DD`
 
 ---
 
+## [2.50.1] - 2026-11-30
+
+### Changed
+- **The Weekly Investing Report saves to PDF as "Weekly Investing Report, November 27, 2026"** (owner's request): the
+Export page's title, which the browser uses as the PDF's file name, drops "Friday," (was "Weekly Investing Report,
+Friday, November 27, 2026"). The Export button's download is named the same way, "Weekly Investing Report, November
+27, 2026.html" (was "Weekly Investing Report 2026-11-30.html", named after the day the data was fetched, not the
+report's Friday). Both are set in the Export script in `scripts/invests/weekly/template.html`.
+
+### Fixed
+- **Weekly Investing Report breadcrumb** (owner's request): "Azqato Invests / Indices & ETFs / Weekly Report", matching
+its place in the sidebar (Indices & ETFs). The "Index method" step is gone: the report uses the method's labels but is
+not part of the method page. Each dated copy ends with its date ("... / Weekly Report / November 27, 2026"). The
+November 13 and 20 copies keep the old breadcrumb and file name, since past reports stay as published; this week's copy
+(`/invests/weekly/20261127/`) was rebuilt, as it is still the latest.
+
 ## [2.50.0] - 2026-11-30
 
 ### Added

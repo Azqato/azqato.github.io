@@ -122,7 +122,7 @@
 </head>
 <body>
 <main>
-<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Azqato Invests</a><span aria-hidden="true">/</span><a href="../indices/index.html">Indices &amp; ETFs</a><span aria-hidden="true">/</span><a href="../indices/method.html">Index method</a><span aria-hidden="true">/</span><span aria-current="page">Weekly Report</span></nav>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Azqato Invests</a><span aria-hidden="true">/</span><a href="../indices/index.html">Indices &amp; ETFs</a><span aria-hidden="true">/</span><span aria-current="page">Weekly Report</span></nav>
 <div class="head">
   <div><h1>Weekly Investing Report</h1><p class="sub">__SUB__</p></div>
   <button class="btn" id="export" type="button" title="Download the report as a US Letter HTML file, one section per page">⬇ Export</button>
@@ -196,14 +196,14 @@ function buildReport() {
       "<h2 class='ptitle'>" + esc(title) + "</h2><div class='meta'><a class='discord' href='https://discord.com/invite/6bnZFtNd5p'>Discord</a><br><a class='plain' href='https://discord.com/invite/6bnZFtNd5p'>" + esc(DAY) + "</a></div></header>" + c.innerHTML.replace(/<button class="btn explain"[^>]*>Explain<\/button>/g, "") +
       "<footer><span>For information only. Not investment advice. Past performance does not guarantee future results.</span><span>Page " + (i + 1) + " of " + n + "</span></footer></section>";
   }).join("");
-  return "<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'><title>Weekly Investing Report, " + esc(WEEK.replace("Week ending ", "")) + "</title>" +
+  return "<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'><title>Weekly Investing Report, " + esc(WEEK.replace("Week ending Friday, ", "")) + "</title>" +
     "<style>" + document.getElementById("base").textContent + PRINT_CSS + "</style></head><body>" + pages + "</body></html>";
 }
 document.getElementById("export").addEventListener("click", function () {
   var url = URL.createObjectURL(new Blob([buildReport()], { type: "text/html" }));
   var a = document.createElement("a");
   a.href = url;
-  a.download = "Weekly Investing Report " + FETCHED.slice(0, 10) + ".html";
+  a.download = "Weekly Investing Report, " + WEEK.replace("Week ending Friday, ", "") + ".html";
   a.click();
   setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
 });
