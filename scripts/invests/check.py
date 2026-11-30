@@ -56,7 +56,12 @@ REMOVED = {"azqato.github.io-invests.json": {108, 109, 130, 131, 90, 91, 92, 93}
            "stocks-index.json": {53, 55, 56, 57, 62, 63},
            "stocks-metrics.json": {58, 60, 62, 63, 64, 66, 67, 68, 70,
                                    96, 98, 100, 101, 103, 105},
-           "stocks-screener.json": {65, 72, 84, 131, 136},
+           # The tier, points and fund-list rewrites of 2026-10-12 (2.20.0 to
+           # 2.24.1, made through CONTENT_EDITS in site.py): the six-band tiers
+           # with D, the 13th-to-78th percentile points formula and its table,
+           # the per-100 tier counts, and "Tiers on a short fund list". Listed
+           # here 2026-11-30 (2.51.1); the check had failed on them since then.
+           "stocks-screener.json": {65, 72, 84, 131, 136, 79, 80, 81, 89, 93, 94, 95, 96, 99, 132, 133},
            "leverage-holy-grail.json": {118, 163},
            "stocks-market.json": {29}}
 # The method has 12 metrics (owner, Q7, 2026-10-03): keep every page saying so.

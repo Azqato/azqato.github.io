@@ -5,6 +5,31 @@ Format: `[version] - YYYY-MM-DD`
 
 ---
 
+## [2.51.1] - 2026-11-30
+
+### Fixed
+- **A full `scripts/invests/site.py` run no longer undoes later work** (owner's request). The screener's D tier
+(2.24.0) had added `--color-tier-d` to the generated `invests/assets/css/src-stocks.css` by hand, so every run since
+dropped it. `site.py` gains `CSS_EDITS`, edits to a source stylesheet before it is scoped (each must match once,
+like `CONTENT_EDITS` and `SCRIPT_EDITS`), and carries the D tier's two color variables there. A run now reproduces
+the committed pages except where they had fallen behind, below.
+- **The screener page catches up with the rest of Invests**: its sidebar lists Weekly Report and Past Weekly Reports
+(it had neither), and its Next link goes to Earnings Calendar, the page after it in the sidebar (it skipped to
+Indices & ETFs). Two CSS rules on it are re-wrapped by the generator, with no visual change.
+- **The "Tiers on a short fund list" heading keeps its id `tiers-on-a-10-fund-list`**, as 2.24.1 intended so old
+links resolve; a `site.py` run had renamed it. The site search result for that heading pointed to an id the page did
+not have, so it opened the page without scrolling to the section. It now points to the real id (Invests and main
+site search indexes).
+- **`check.py` passes with no failures.** Eleven screener inventory items (79, 80, 81, 89, 93 to 96, 99, 132 and 133)
+are listed in `REMOVED` as text reworded on purpose on 2026-10-12 (2.20.0 to 2.24.1): the six tier bands with D, the
+points formula and its percentile table, the per-100 tier counts and the fund-list heading. The check had reported
+them missing since then.
+- `scripts/invests/inventory/em-dashes.md` is regenerated to match the current screener script.
+
+### Notes
+- PRD item 23 records the cause and the rule from here: change Invests pages through `site.py` and run it, never by
+editing a generated file, then run `check.py`.
+
 ## [2.51.0] - 2026-11-30
 
 ### Added

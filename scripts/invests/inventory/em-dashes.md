@@ -21,9 +21,10 @@ with its place, the text around it and what replaced it. Lone dashes that stand 
 | assets/js/stocks/screener.js | ics: missing data is a hard zero, so a "(em dash)" renders dark red.     function colorSc | `– (placeholder)` |
 | assets/js/stocks/screener.js | of n === "number" && isNaN(n))) return "(em dash)";       if (!isFinite(n)) return "∞"; / | `– (placeholder)` |
 | assets/js/stocks/screener.js | scoreCell = '<span class="muted">(em dash)</span>';       } else {         scoreCe | `– (placeholder)` |
-| assets/js/stocks/screener.js | otal + "</span>" : '<span class="muted">(em dash)</span>';       // International leads w | `– (placeholder)` |
+| assets/js/stocks/screener.js | otal + "</span>" : '<span class="muted">(em dash)</span>';       // Flagged amber wheneve | `– (placeholder)` |
+| assets/js/stocks/screener.js | </span>"         : '<span class="muted">(em dash)</span>';       // International leads w | `– (placeholder)` |
 | assets/js/stocks/screener.js | (p === undefined // p === null) return "(em dash)";       var n = Math.round(p * 100); | `– (placeholder)` |
-| assets/js/stocks/screener.js | &middot; Score ' + (sc.pct === null ? "(em dash)" : sc.pct) + "/100";        $("stockRow | `– (placeholder)` |
+| assets/js/stocks/screener.js | &middot; Score ' + (sc.pct === null ? "(em dash)" : sc.pct) + "/100" +         (sc.total | `– (placeholder)` |
 | assets/js/stocks/screener.js | e the 1-year return). A missing metric ((em dash)) scores zero. Open <b>Methodology</b> f | `– (placeholder)` |
 | assets/js/stocks/screener.js | 25, Balance sheet 25. A missing metric ((em dash)) scores zero. " +           "Open <b>Me | `– (placeholder)` |
 | assets/js/vix/custom.js | // Custom Strategy Builder (em dash) lets a user substitute their own ticker | `-` |
@@ -47,7 +48,7 @@ with its place, the text around it and what replaced it. Lone dashes that stand 
 | indices/market.html (inline script) | (p === null // p === undefined) return "(em dash)";         return p.toLocaleString(undef | `– (placeholder)` |
 | indices/market.html (inline script) | (c === null // c === undefined) return "(em dash)";         var sign = c > 0 ? "+" : ""; | `– (placeholder)` |
 | indices/market.html (inline script) | (p === null // p === undefined) return "(em dash)";         var sign = p > 0 ? "+" : ""; | `– (placeholder)` |
-| indices/market.html (inline script) | (p === null // p === undefined) return "(em dash)";         return p.toFixed(3) + "%"; | `– (placeholder)` |
+| indices/market.html (inline script) | (p === null // p === undefined) return "(em dash)";         return p.toFixed(dp == null ? | `– (placeholder)` |
 | indices/market.html (inline script) | (c === null // c === undefined) return "(em dash)";         var sign = c > 0 ? "+" : ""; | `– (placeholder)` |
 | indices/vix/index.html | ure to growth ETFs when market fear peaks (em dash)           and pulls back when complacency sets in. | `-` |
 | indices/vix/index.html | uring the market's most important moments (em dash) the crashes that         precede the fas | `-` |
