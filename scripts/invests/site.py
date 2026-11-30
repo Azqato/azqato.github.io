@@ -71,6 +71,12 @@ EXTRA_PAGES = [
      "Weekly Investing Report: every Friday, major index and sector returns, AAII sentiment, the VIX, "
      "RSI, 52-week range and 200-day timing signals, market mood, bond yields, commodities and crypto, "
      "with a printable US Letter export."),
+    # Past Weekly Reports (owner, 2026-11-30, 2.51.0): every dated report, built
+    # by the same build.py; the dated reports themselves stay out of the
+    # sidebar and search (weekly_archive() lists them in the sitemap).
+    ("weekly/archive/index.html", "Past Weekly Reports", "Indices & ETFs",
+     "Past Weekly Reports: every Weekly Investing Report, newest first, each kept as it was published, "
+     "with the S&P 500's week, the VIX and AAII bearish sentiment."),
 ]
 
 

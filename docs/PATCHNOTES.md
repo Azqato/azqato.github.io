@@ -5,6 +5,42 @@ Format: `[version] - YYYY-MM-DD`
 
 ---
 
+## [2.51.0] - 2026-11-30
+
+### Added
+- **Past Weekly Reports page** at `/invests/weekly/archive/` (owner's request): every Weekly Investing Report, newest
+first, in one table. Each row is the week ending date in US format ("November 27, 2026", the newest marked "(latest)"),
+linking to that week's dated report, with three headline figures from that week's data: the S&P 500 (SPY) total
+return over the week, the VIX close and its zone, and AAII bearishness, each in its report color. It uses the report's
+own styles (light and dark), title "Past Weekly Reports - Azqato Invests", and the breadcrumb "Azqato Invests /
+Indices & ETFs / Weekly Report / Past Reports".
+  - Built by `archive_page()` in `scripts/invests/weekly/build.py` on every live build, so a new week appears
+  automatically. A week without a data file shows n/a.
+  - Linked from every report's breadcrumb (below), the report's subtitle ("Discord · November 27, 2026 · Past
+  Reports", on the latest page and this week's dated copy), and the Invests sidebar under Indices & ETFs, right after
+  Weekly Report.
+
+### Changed
+- **The Weekly Report breadcrumb always shows Past Reports** (owner's request, in Title Case): "Azqato Invests /
+Indices & ETFs / Weekly Report / Past Reports" on the latest report, with Past Reports as a link, and "... / Weekly
+Report / Past Reports / November 27, 2026" on a dated copy. The November 13 and 20 copies keep their published
+breadcrumb.
+
+### Removed
+- **The Past reports line above the latest report's footer** (2.50.0), now that the breadcrumb, the subtitle and the
+sidebar link to the Past Weekly Reports page (`past_links()` is gone from build.py).
+  - In the Invests and main site search, and in `invests/sitemap.xml` (a second `EXTRA_PAGES` entry in
+  `scripts/invests/site.py`). `sitemap_add()` now puts each new dated address before the earlier ones, after the
+  Weekly Report and archive entries, where `site.py` puts them.
+
+### Notes
+- **The sidebar link was added to the 23 committed Invests pages directly, not by a full `site.py` run**: `site.py`'s
+snapshots in `scripts/invests/_sources/` are older than the committed Stocks pages, and a full run would have undone
+the screener's D tier (2.24.0) and Data column (2.26.0) and changed `src-stocks.css`. Only the new link, the search
+entry and the sitemap line were added; `scripts/build-nav.py` rebuilt the main site's search index. The screener
+page's committed sidebar predates the Weekly Report and has neither link. PRD item 23 records this; refresh the
+snapshots before the next full `site.py` run.
+
 ## [2.50.1] - 2026-11-30
 
 ### Changed

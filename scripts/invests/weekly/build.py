@@ -1218,41 +1218,91 @@ def dated(page, friday):
     reports from git, so it works on pages from earlier templates too."""
     label = nice(friday)
     page = page.replace('href="../', 'href="../../').replace("href='../", "href='../../")
+    page = page.replace("href='archive/", "href='../archive/").replace('href="archive/', 'href="../archive/')
     page = re.sub(r'<link rel="canonical" href="[^"]*">',
                   f'<link rel="canonical" href="{SITE}weekly/{slug(friday)}/">', page, count=1)
     page = re.sub(r"<title>Weekly Investing Report[^<]*</title>",
                   # the date within the first 30 characters, which check.py keeps unique
                   f"<title>Weekly Report, {dt.date.fromisoformat(friday):%b} {int(friday[8:])}, {friday[:4]} - Azqato Invests</title>", page, count=1)
-    page = page.replace('<span aria-current="page">Weekly Report</span>',
-                        f'<a href="../index.html">Weekly Report</a><span aria-hidden="true">/</span><span aria-current="page">{label}</span>', 1)
+    # Breadcrumb (owner, 2026-11-30, 2.51.0): ... / Weekly Report / Past Reports /
+    # the date. Reports from before 2.51.0 have no Past Reports step.
+    sep = '<span aria-hidden="true">/</span>'
+    tail = '<span aria-current="page">Weekly Report</span>' + sep + '<a href="../archive/index.html">Past Reports</a>'
+    if tail in page:
+        page = page.replace(tail, '<a href="../index.html">Weekly Report</a>' + sep + '<a href="../archive/index.html">Past Reports</a>'
+                            + sep + f'<span aria-current="page">{label}</span>', 1)
+    else:
+        page = page.replace('<span aria-current="page">Weekly Report</span>',
+                            '<a href="../index.html">Weekly Report</a>' + sep + f'<span aria-current="page">{label}</span>', 1)
     note = (f"<p style='margin:0 0 14px;font-size:0.85rem;color:var(--muted)'>The report for the week ending {label}, "
             "kept as it was published. <a href='../index.html'>See the latest report</a>.</p>")
     return page.replace('<div class="head">', note + '<div class="head">', 1)
 
 
 
-def past_links(friday):
-    """The latest report's list of every earlier report, newest first."""
-    weeks = sorted((p.parent.name for p in ARCHIVE.glob("*/index.html")
-                    if DATED.fullmatch(p.parent.name) and p.parent.name < slug(friday)), reverse=True)
-    if not weeks:
-        return ""
-    return ("<p style='font-size:0.85rem;color:var(--muted)'>Past reports: "
-            + " · ".join(f"<a href='{w}/index.html'>{nice(w)}</a>" for w in weeks)
-            + f". This week's report keeps its own address too: <a href='{slug(friday)}/index.html'>{nice(friday)}</a>.</p>" + "\n")
+def archive_page():
+    """Past Weekly Reports, invests/weekly/archive/index.html (owner, 2026-11-30,
+    2.51.0): every dated report, newest first, with three headline figures from
+    that week's data (the S&P 500's week, the VIX, AAII bearishness), in the
+    report's own styles. Rewritten by every live build; listed in the Invests
+    sidebar under Weekly Report (EXTRA_PAGES in scripts/invests/site.py)."""
+    tpl = (HERE / "template.html").read_text(encoding="utf-8")
+    head = tpl[:tpl.index("</head>")]
+    head = re.sub(r"<!--.*?-->\n", "", head, flags=re.S)
+    head = re.sub(r"<title>[^<]*</title>", "<title>Past Weekly Reports - Azqato Invests</title>", head, count=1)
+    head = re.sub(r'<meta name="description" content="[^"]*">',
+                  '<meta name="description" content="Every Weekly Investing Report from Azqato Invests, newest first, each kept as it was published, with the S&amp;P 500\'s week, the VIX and AAII bearish sentiment.">', head, count=1)
+    head = re.sub(r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{SITE}weekly/archive/">', head, count=1)
+    weeks = sorted((p.parent.name for p in ARCHIVE.glob("*/index.html") if DATED.fullmatch(p.parent.name)), reverse=True)
+    rows = ""
+    for n, w in enumerate(weeks):
+        iso = f"{w[:4]}-{w[4:6]}-{w[6:]}"
+        f = HERE / "data" / f"{iso}.json"
+        spy = vix = bear = C("mut", "n/a")
+        if f.exists():
+            D = json.loads(f.read_text(encoding="utf-8"))
+            r = next((r for r in D["rows"] if r["t"] == "SPY"), None)
+            if r:
+                spy = pv(r["ch"]["w"])
+            if D.get("vix", {}).get("cur") is not None:
+                v = D["vix"]["cur"]
+                vix = f"{v:.1f} " + zn(band(v, VIX_BANDS)[1], VIX_BANDS)
+            a = (D.get("aaii") or {}).get("weeks")
+            if a:
+                bear = C("bear", f"{a[-1]['bear']:.1f}%")
+        rows += (f"<tr><td><a href='../{w}/index.html'>{nice(w)}</a>" + (" <span class='mut'>(latest)</span>" if n == 0 else "")
+                 + f"</td><td>{rich(spy)}</td><td>{rich(vix)}</td><td>{rich(bear)}</td></tr>")
+    body = ("<body>\n<main>\n"
+            '<nav class="crumbs" aria-label="Breadcrumb"><a href="../../index.html">Azqato Invests</a><span aria-hidden="true">/</span>'
+            '<a href="../../indices/index.html">Indices &amp; ETFs</a><span aria-hidden="true">/</span>'
+            '<a href="../index.html">Weekly Report</a><span aria-hidden="true">/</span><span aria-current="page">Past Reports</span></nav>\n'
+            '<div class="head"><div><h1>Past Weekly Reports</h1><p class="sub">Every Weekly Investing Report, newest first, each kept as it was published.</p></div></div>\n'
+            "<p class='lede'>Each row links to that week's full report. The figures are from the week ending that Friday: "
+            "the S&amp;P 500 (SPY) total return over the week, the VIX's close and its zone, and the share of AAII members who were bearish.</p>\n"
+            "<div class='card wrap'><table><thead><tr><th>Week ending</th><th>S&amp;P 500</th><th>VIX</th><th>AAII bearish</th></tr></thead><tbody>"
+            + rows + "</tbody></table></div>\n"
+            '<footer>Information only, not advice. <a href="../index.html">Latest Weekly Report</a> · <a href="../../index.html">Azqato Invests</a> · '
+            '<a href="../../indices/method.html">Index &amp; ETF Method</a></footer>\n</main>\n</body>\n</html>\n')
+    out = ARCHIVE / "archive" / "index.html"
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(head + "</head>\n" + body, encoding="utf-8", newline="\n")
+    print("wrote", out.relative_to(ROOT), "with", len(weeks), "reports")
 
 
 def sitemap_add(friday):
-    """Lists the dated address in invests/sitemap.xml, after the Weekly Report's
-    (scripts/invests/site.py lists the dated folders too when it rewrites it)."""
+    """Lists the dated address in invests/sitemap.xml, newest first after the
+    Weekly Report and Past Weekly Reports entries, where scripts/invests/site.py
+    (weekly_archive()) puts them when it rewrites the sitemap."""
     sm = ROOT / "invests" / "sitemap.xml"
     s = sm.read_text(encoding="utf-8")
     url = f"{SITE}weekly/{slug(friday)}/"
     if f"<loc>{url}</loc>" in s:
         return
-    line = re.search(rf"  <url><loc>{re.escape(SITE)}weekly/</loc>.*?</url>" + "\n", s)
-    assert line, "the Weekly Report is missing from invests/sitemap.xml"
-    s = s[:line.end()] + f"  <url><loc>{url}</loc></url>" + "\n" + s[line.end():]
+    lines = list(re.finditer(rf"  <url><loc>{re.escape(SITE)}weekly/([^<]*)</loc>.*?</url>" + "\n", s))
+    assert lines, "the Weekly Report is missing from invests/sitemap.xml"
+    first_dated = next((m for m in lines if DATED.fullmatch(m.group(1).rstrip("/"))), None)
+    at = first_dated.start() if first_dated else lines[-1].end()
+    s = s[:at] + f"  <url><loc>{url}</loc></url>" + "\n" + s[at:]
     sm.write_text(s, encoding="utf-8", newline="\n")
 
 
@@ -1278,7 +1328,9 @@ def main(friday, demo=None):
     fill = {"__SECTIONS__": build(D), "__EXPLAIN__": (HERE / "explain.html").read_text(encoding="utf-8").strip(),
             # Subtitle (owner, 2026-11-15): the same as the export header, a
             # link to the Discord and the Friday's date.
-            "__SUB__": "<a class='discord' href='https://discord.com/invite/6bnZFtNd5p'>Discord</a> · " + E(f"{d:%B} {d.day}, {d.year}"), "__WEEK__": week, "__FETCHED__": D["fetched"]}
+            # Past Reports link (owner, 2026-11-30, 2.51.0).
+            "__SUB__": "<a class='discord' href='https://discord.com/invite/6bnZFtNd5p'>Discord</a> · " + E(f"{d:%B} {d.day}, {d.year}")
+            + " · <a class='discord' href='archive/index.html'>Past Reports</a>", "__WEEK__": week, "__FETCHED__": D["fetched"]}
     for k, v in fill.items():
         assert page.count(k) == 1, k
         page = page.replace(k, v)
@@ -1286,6 +1338,7 @@ def main(friday, demo=None):
         for rel, url in (("../indices/method.html", SITE + "indices/method"), ("../indices/index.html", SITE + "indices/"),
                          ("../index.html", SITE)):
             page = page.replace(f'href="{rel}', f'href="{url}').replace(f"href='{rel}", f"href='{url}")
+        page = page.replace("href='archive/index.html'", f"href='{SITE}weekly/archive/'").replace('href="archive/index.html"', f'href="{SITE}weekly/archive/"')
         assert 'href="../' not in page and "href='../" not in page, "a relative site link is left in the demo"
         page = page.replace('<nav class="crumbs"', DEMO_NOTE + '<nav class="crumbs"', 1)
         pathlib.Path(demo).write_text(page, encoding="utf-8", newline="\n")
@@ -1296,11 +1349,12 @@ def main(friday, demo=None):
     copy.write_text(dated(page, friday), encoding="utf-8", newline="\n")
     print("wrote", copy.relative_to(ROOT), "for", week)
     sitemap_add(friday)
+    archive_page()
     newest = max(p.parent.name for p in ARCHIVE.glob("*/index.html") if DATED.fullmatch(p.parent.name))
     if slug(friday) < newest:
         print("left", OUT.relative_to(ROOT), "alone: the latest report is", newest)
         return
-    OUT.write_text(page.replace("<footer>", past_links(friday) + "<footer>", 1), encoding="utf-8", newline="\n")
+    OUT.write_text(page, encoding="utf-8", newline="\n")
     print("wrote", OUT.relative_to(ROOT), "for", week)
 
 

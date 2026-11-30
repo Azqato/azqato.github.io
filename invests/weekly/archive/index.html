@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Past Weekly Reports - Azqato Invests</title>
+<meta name="description" content="Every Weekly Investing Report from Azqato Invests, newest first, each kept as it was published, with the S&amp;P 500's week, the VIX and AAII bearish sentiment.">
+<link rel="canonical" href="https://azqato.com/invests/weekly/archive/">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%93%85</text></svg>">
+<style id="base">
+  :root { --bg:#ffffff; --card:#f9fafb; --text:#000000; --muted:#6b7280; --line:#e5e7eb; --up:#15803d; --down:#dc2626; --zs:#bbf7d0; --zn:#e5e7eb; --zn2:#d1d5db; --zc:#fecaca; --zc2:#f87171; --zc3:#b91c1c; --link:#0563c1; --g1:#15803d; --g2:#16a34a; --g3:#22c55e; --r1:#991b1b; --r2:#dc2626; --r3:#ff5252; --c1:#2a78d6; --c2:#c13d94; --c3:#c98a00; --c4:#53a3f2; --c5:#6250d6; --c6:#c13d94; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h2 { font-size:1.15rem; margin:0 0 4px; }
+  h3 { font-size:1rem; margin:0; }
+  a { color:inherit; }
+  .lede { color:var(--muted); font-size:0.88rem; margin:0 0 14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; }
+  .wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th, td { padding:9px 10px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .tt th.st, .tt td.st { padding-right:3px; } .tt th.pc, .tt td.pc { text-align:left; padding-left:3px; }
+  th { font-size:0.75rem; color:var(--muted); font-weight:600; }
+  th:first-child, td:first-child { text-align:left; }
+  tr:last-child td { border-bottom:0; }
+  .fn { color:var(--muted); font-size:max(12px, 0.8em); }
+  a.discord { color:var(--link); text-decoration:none; }
+  .up { color:var(--up); } .down { color:var(--down); } .mut { color:var(--muted); }
+  .k-g1 { color:var(--g1); } .k-g2 { color:var(--g2); } .k-g3 { color:var(--g3); } .k-r1 { color:var(--r1); } .k-r2 { color:var(--r2); } .k-r3 { color:var(--r3); }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .tile .k { font-size:0.8rem; color:var(--muted); }
+  .tile .v { font-size:1.6rem; font-weight:700; font-variant-numeric:tabular-nums; }
+  .tile .d { font-size:0.85rem; font-variant-numeric:tabular-nums; }
+  .sub2 { font-size:0.95rem; margin:22px 0 10px; }
+  .sent { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; text-align:center; }
+  .sent > div { padding:8px 4px; }
+  .sent .k { font-weight:600; margin-bottom:6px; }
+  .sent .now { outline:2px solid var(--text); outline-offset:-2px; border-radius:8px; }
+  .wow { font-size:0.78rem; color:var(--muted); margin-top:4px; }
+  .bull { color:var(--up); } .bear { color:var(--down); } .neut { color:var(--muted); }
+  .hl { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; font-size:0.88rem; margin-bottom:14px; }
+  .src { color:var(--muted); font-size:0.75rem; margin-top:8px; }
+  .tt tr.tsub th { padding-top:18px; } .tt sup { line-height:0; font-size:max(12px, 0.7em); color:var(--muted); }
+  .facts { margin:0; padding-left:20px; } .facts li { margin:3px 0; }
+  .twg + .twg { margin-top:7px; padding-top:7px; border-top:1px solid var(--line); }
+  .twh { margin:0 0 3px; font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--muted); }
+  a.twl { color:inherit; text-decoration:none; } a.twl span { color:var(--link); } a.twl:hover { text-decoration:underline; }
+  .twh span { font-weight:400; text-transform:none; letter-spacing:0; margin-left:6px; }
+  .tw .facts li { margin:1px 0; }
+  .exec .para { margin:0; text-indent:2em; line-height:1.5; }
+  /* This Week in pure black (owner, 2026-11-15); the page links stay blue. */
+  #p-summary, #p-summary h2, #p-summary .twh, #p-summary .facts, #p-summary .para { color:#000; }
+  @media (prefers-color-scheme: dark) { #p-summary, #p-summary h2, #p-summary .twh, #p-summary .facts, #p-summary .para { color:var(--text); } }
+  .lead { font-size:0.85rem; margin:10px 0 0; }
+  .ana { border:1px solid var(--line); border-left:4px solid var(--text); border-radius:8px; padding:10px 14px; font-size:0.86rem; margin-top:14px; background:var(--bg); }
+  .ana b:first-child { display:block; font-size:0.75rem; letter-spacing:0.04em; text-transform:uppercase; color:var(--muted); margin-bottom:2px; }
+  .quote { font-size:0.82rem; color:var(--muted); margin:12px 0 0; }
+  .mx { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-top:14px; }
+  .mx > div { border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:var(--bg); }
+  .mx .k { font-size:0.75rem; color:var(--muted); }
+  .mx .v { font-size:1.05rem; font-weight:700; font-variant-numeric:tabular-nums; }
+  .mx .d { font-size:0.76rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .zbar { margin:34px 0 4px; }
+  .ztrack { position:relative; }
+  .zseg { display:flex; height:14px; border-radius:7px; overflow:hidden; }
+  .zseg span { display:block; height:100%; }
+  .zs { background:var(--zs); } .zn { background:var(--zn); } .zn2 { background:var(--zn2); } .zc { background:var(--zc); } .zc2 { background:var(--zc2); } .zc3 { background:var(--zc3); }
+  .zlab { display:flex; font-size:0.75rem; color:var(--muted); margin-top:3px; }
+  .zlab span { text-align:center; overflow:hidden; white-space:nowrap; }
+  .zm { position:absolute; bottom:-3px; transform:translateX(-50%); font-size:0.75rem; font-weight:700; text-align:center; white-space:nowrap; line-height:1.1; }
+  .zm::after { content:""; display:block; width:2px; height:20px; margin:2px auto 0; background:var(--text); }
+  .zm.prev { font-weight:400; color:var(--muted); }
+  .zm.prev::after { background:var(--muted); }
+  .chart svg { display:block; width:100%; height:auto; }
+  /* Phones: charts keep full size and scroll sideways, so their labels stay 12px or larger (owner, 2026-11-15). */
+  @media (max-width:700px) { .chart { overflow-x:auto; max-width:100%; } .chart svg { min-width:640px; } .duo > div, .wrap > div { min-width:0; } }
+  .chart text { font-size:12px; fill:var(--muted); }
+  .chart .hov { fill:transparent; } .chart .hov:hover { fill:var(--text); fill-opacity:0.07; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:0.75rem; color:var(--muted); margin-top:4px; }
+  .sw { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+  .s-strong { color:var(--up); font-weight:600; } .s-caution { color:var(--down); font-weight:600; } .s-neutral { color:var(--muted); }
+  .key { font-size:0.75rem; color:var(--muted); margin-top:10px; }
+  .alert { border:1px solid var(--down); border-left-width:5px; background:rgba(220,38,38,0.07); border-radius:8px; padding:10px 14px; margin:0 0 12px; }
+  .alert .alert-h { margin:0 0 4px; font-weight:700; color:var(--down); text-transform:uppercase; letter-spacing:0.04em; font-size:0.85rem; }
+  .alert ul { margin:0; padding-left:18px; } .alert li { margin:2px 0; }
+  .alert .alert-n { margin:6px 0 0; font-size:0.8rem; color:var(--muted); }
+  .duo { display:grid; grid-template-columns:1fr 1.15fr; gap:18px; align-items:start; }
+  .big { display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
+  .big .v { font-size:2.4rem; font-weight:700; font-variant-numeric:tabular-nums; }
+  .big .lab { font-weight:700; font-size:1.1rem; }
+</style>
+<style>
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1216; --card:#181c22; --text:#e6edf3; --muted:#9198a1; --line:#2d333b; --up:#4ade80; --down:#f87171; --zs:#14532d; --zn:#2d333b; --zn2:#3d444d; --zc:#7f1d1d; --zc2:#b91c1c; --zc3:#ef4444; --g1:#1f9d55; --g2:#4ade80; --g3:#a3ffbf; --r1:#c94040; --r2:#f26b6b; --r3:#ff9b9b; --c1:#3987e5; --c2:#d55aaa; --c3:#b88200; --c4:#0465af; --c5:#9085e9; --c6:#d55aaa; --link:#6ea8fe; } }
+  main { max-width:960px; margin:0 auto; padding:32px 16px 64px; }
+  .crumbs { font-size:0.82rem; color:var(--muted); margin:0 0 14px; display:flex; flex-wrap:wrap; gap:4px 8px; }
+  .crumbs a { color:var(--muted); text-decoration:none; }
+  .crumbs a:hover { color:var(--text); text-decoration:underline; }
+  .crumbs span[aria-hidden] { opacity:0.6; }
+  .head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; }
+  h1 { font-size:1.7rem; margin:0; }
+  .sub { color:var(--text); margin:4px 0 0; }
+  .btn { font:inherit; font-weight:600; font-size:0.9rem; padding:8px 16px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--text); cursor:pointer; }
+  .btn:hover { border-color:var(--muted); }
+  .slide { margin-top:36px; }
+  .sh { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
+  .sh h2, .sh h3 { margin:0; }
+  .sh.s3 { margin-top:22px; }
+  .explain { font-size:0.8rem; padding:4px 12px; }
+  dialog { max-width:680px; width:calc(100% - 32px); max-height:85vh; padding:0; border:1px solid var(--line); border-radius:12px; background:var(--bg); color:var(--text); }
+  dialog::backdrop { background:rgba(0,0,0,.55); }
+  .dh { position:sticky; top:0; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:16px 20px; background:var(--bg); border-bottom:1px solid var(--line); }
+  .dh h3 { margin:0; font-size:1.1rem; }
+  .db { padding:4px 20px 20px; }
+  .db h4 { margin:18px 0 4px; font-size:0.95rem; }
+  .db p { margin:0 0 8px; line-height:1.65; }
+  footer { color:var(--muted); font-size:0.78rem; margin-top:40px; border-top:1px solid var(--line); padding-top:12px; }
+  @media (max-width:640px) { .sent, .mx { grid-template-columns:1fr 1fr; } .duo { grid-template-columns:1fr; } .zlab { font-size:0.75rem; } }
+</style>
+</head>
+<body>
+<main>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="../../index.html">Azqato Invests</a><span aria-hidden="true">/</span><a href="../../indices/index.html">Indices &amp; ETFs</a><span aria-hidden="true">/</span><a href="../index.html">Weekly Report</a><span aria-hidden="true">/</span><span aria-current="page">Past Reports</span></nav>
+<div class="head"><div><h1>Past Weekly Reports</h1><p class="sub">Every Weekly Investing Report, newest first, each kept as it was published.</p></div></div>
+<p class='lede'>Each row links to that week's full report. The figures are from the week ending that Friday: the S&amp;P 500 (SPY) total return over the week, the VIX's close and its zone, and the share of AAII members who were bearish.</p>
+<div class='card wrap'><table><thead><tr><th>Week ending</th><th>S&amp;P 500</th><th>VIX</th><th>AAII bearish</th></tr></thead><tbody><tr><td><a href='../20261127/index.html'>November 27, 2026</a> <span class='mut'>(latest)</span></td><td><span class='up'>+5.6%</span></td><td>23.8 <span class='mut'>Moderate</span></td><td><span class='bear'>45.4%</span></td></tr><tr><td><a href='../20261120/index.html'>November 20, 2026</a></td><td><span class='down'>-8.6%</span></td><td>35.9 <span class='k-r2'>High</span></td><td><span class='bear'>42.2%</span></td></tr><tr><td><a href='../20261113/index.html'>November 13, 2026</a></td><td><span class='up'>+2.6%</span></td><td>19.3 <span class='mut'>Moderate</span></td><td><span class='bear'>51.4%</span></td></tr></tbody></table></div>
+<footer>Information only, not advice. <a href="../index.html">Latest Weekly Report</a> · <a href="../../index.html">Azqato Invests</a> · <a href="../../indices/method.html">Index &amp; ETF Method</a></footer>
+</main>
+</body>
+</html>
