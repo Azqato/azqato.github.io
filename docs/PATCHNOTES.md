@@ -5,6 +5,33 @@ Format: `[version] - YYYY-MM-DD`
 
 ---
 
+## [2.49.0] - 2026-11-29
+
+### Added
+- **New prompt: Design Standards** (owner's request; `codes/prompts/md/design-standards.md`), second under Start here
+after Website Setup. It downloads Template Interface's adoption guide (templateinterface.com/standards/claude-code.md)
+with curl, reads it in full and follows it, so the prompt always runs the guide's current version: read both standards,
+survey the project, record every gap (or, for a new project, the foundations) as roadmap items with IDs, propose a
+plan, then adopt the color roles and the web design rules and write a Standards section into the docs. Its own rules
+take precedence: nothing is committed (changes are listed as ready to commit, by roadmap ID), conflicts with the
+project's rules are asked about, work the session already did is skipped, and "drag slowly between widths" becomes a
+scripted 20px sweep. The guide and both standards were checked live on 2026-11-29 (Web Design Standard 1.1 with nine
+rules, Color Standard 1.0); the guide is published to be pasted into Claude Code.
+
+### Changed
+- **The other standards prompts point to the guide and defer to the live standards**: Mobile Audit, Design Review,
+Landing Page, E-commerce Site and Brand-Tinted Neutrals now say the live standards are the source of truth where their
+own wording differs, recommend the Design Standards prompt when a project has not adopted them, and otherwise compare
+the versions it recorded with the live pages and report anything added since. Mobile Audit and Design Review name the
+rule each finding breaks by standard and number, as the guide does, and Mobile Audit proposes unfixed findings as
+roadmap items.
+- **Documentation's Design Standards default now writes the guide's own Standards section** (step 7) into
+docs/DESIGN.md, word for word with the versions and dates filled in and every link kept, instead of its own summary of
+the rules, so a later change to the standards reaches projects through the links. Project Defaults follows it and
+lists adding the same section to CLAUDE.md as a question, since it never edits CLAUDE.md.
+- **Website Setup runs nine steps**: Design Standards is step 5, after URL Structure and before Landing Page, so the
+site has its tokens and rules before any page is built.
+
 ## [2.48.0] - 2026-11-22
 
 ### Changed

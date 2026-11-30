@@ -5,7 +5,7 @@ and the steps for adding, changing and retiring prompts. Site-wide rules (deploy
 live in the site's own [docs/PRD.md](../../../docs/PRD.md); this file covers only what is specific to prompts and
 points there for the rest.
 
-Last updated 2026-11-22, site version 2.48.0.
+Last updated 2026-11-29, site version 2.49.0.
 
 ---
 
@@ -75,8 +75,12 @@ link. These rules keep a prompt safe to hand to a stranger and keep it working w
   copies in only what its own job needs: mobile, desktop and print each checked at 320 to 1920 px and on US Letter
   paper, by rendering and measuring; color roles that pass in light and dark mode; the 8.5x11 print rules; and a hidden
   brief for AI agents at the end of each page. A build prompt says do it, a review or audit prompt says check and
-  report. The rule's default wording lives in the Documentation prompt (Design Standards), and Project Defaults writes
-  it from there. Following it: Mobile Audit, Design Review and Brand-Tinted Neutrals (check), Landing Page and E-commerce
+  report. Every link to templateinterface.com stays as it is, since the author updates the standards there (owner,
+  2026-11-29), and each prompt says the live standards win where its own wording differs. Adoption itself is the
+  Design Standards prompt, which runs Template Interface's guide (https://templateinterface.com/standards/claude-code.md)
+  rather than copying it. The docs default lives in the Documentation prompt (Design Standards: the guide's step 7
+  Standards section, word for word), and Project Defaults writes it from there. Following it: Design Standards,
+  Website Setup (step 5), Mobile Audit, Design Review and Brand-Tinted Neutrals (check), Landing Page and E-commerce
   Site (build), Documentation and Project Defaults (record the rule). Left out on purpose, 2026-11-22: SEO Audit (search,
   and it already checks metadata for AI readers), Frontend References (a list of style references, not a page), Brand
   Identity (its PDF and deck have their own one-slide-per-page format) and Progress Dashboard (a live status page with

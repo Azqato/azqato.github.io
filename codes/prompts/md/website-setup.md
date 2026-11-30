@@ -1,10 +1,10 @@
 ---
 title: Website Setup
-description: Build a website from the ground up by running eight of this site's prompts in order, tracked as a roadmap in the README, without repeating work.
+description: Build a website from the ground up by running nine of this site's prompts in order, tracked as a roadmap in the README, without repeating work.
 meta: Claude Code Prompt
 ---
 
-Builds a website from the ground up by running eight prompts from this site in a fixed order: Project Defaults, Documentation, Assumption Check, URL Structure, Landing Page, Design Review, Mobile Audit, and finally App Performance or Animation Performance, whichever fits the site. It reads the project first, then sets up the README with a Roadmap section that lists the steps as a checklist, each linked to its prompt, and waits for your go-ahead.
+Builds a website from the ground up by running nine prompts from this site in a fixed order: Project Defaults, Documentation, Assumption Check, URL Structure, Design Standards, Landing Page, Design Review, Mobile Audit, and finally App Performance or Animation Performance, whichever fits the site. It reads the project first, then sets up the README with a Roadmap section that lists the steps as a checklist, each linked to its prompt, and waits for your go-ahead.
 
 For each step it downloads the full prompt from this site and reads it before acting, rather than working from memory. Several prompts ask for the same groundwork, such as reading the docs or asking about the project, so it checks what the session has already done and skips repeats, saying what it skipped, unless a file has changed since. It follows each prompt's own checkpoints, asks you when two steps disagree, ticks each step in the roadmap once its checks pass, and asks before moving to the next. It never commits, pushes, or publishes anything.
 
@@ -18,10 +18,11 @@ The steps, in this order (each prompt's full text is at https://azqato.com/codes
 2. Documentation (documentation)
 3. Assumption Check (assumption-check)
 4. URL Structure (url-structure)
-5. Landing Page (landing-page)
-6. Design Review (design-review)
-7. Mobile Audit (mobile-responsive-audit)
-8. App Performance (app-performance) or Animation Performance (animation-performance): App Performance for a site with app-like screens, data loading, or long lists; Animation Performance for a site whose animations matter; both if both apply. When you reach this step, recommend one, say why, and ask me.
+5. Design Standards (design-standards): brings the site up to the Template Interface standards before any page is built, so later steps build on its tokens and rules.
+6. Landing Page (landing-page)
+7. Design Review (design-review)
+8. Mobile Audit (mobile-responsive-audit)
+9. App Performance (app-performance) or Animation Performance (animation-performance): App Performance for a site with app-like screens, data loading, or long lists; Animation Performance for a site whose animations matter; both if both apply. When you reach this step, recommend one, say why, and ask me.
 
 Start
 - Read the project first: README.md, CLAUDE.md, docs/, and the main files, if they exist. An empty folder is fine; say so.

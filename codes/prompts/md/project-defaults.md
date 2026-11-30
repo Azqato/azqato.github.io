@@ -36,7 +36,7 @@ For each policy below, if the project has its own rule, record that rule under t
 - Repository Hygiene (a policy record only; do not create or edit an ignore file)
 - Licensing. Create LICENSE.md at the root only where the project has no licence of any kind, under the default posture. An existing licence file stays exactly where it is.
 - Social Sharing Tags, Page Titles, and Page Metadata (meta description, JSON-LD, and the pointer to a plain-text source with its reading instruction), only where the project serves a site. Record the rule; do not edit any page.
-- Design Standards (the Template Interface Web Design Standard and Color Standard), only where the project serves a site. Read both standards in full first, as the Documentation prompt's default says. Record the rule; do not edit any page or stylesheet.
+- Design Standards (the Template Interface Web Design Standard and Color Standard), only where the project serves a site. Follow the Documentation prompt's default: it writes the Standards section from Template Interface's adoption guide (https://templateinterface.com/standards/claude-code.md) into docs/DESIGN.md. CLAUDE.md stays unchanged here; list adding the same section to it under Questions. Record the rule; do not edit any page or stylesheet.
 - Deprecation and Removal
 - Working Practice, including the verification checklist rule, and each rule in CLAUDE.md, with a line saying CLAUDE.md is the copy Claude reads and the two change together
 - Under the Roadmap, a verification checklist listing every PRD and DESIGN.md section that describes the code, each marked not yet verified
