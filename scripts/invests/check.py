@@ -79,7 +79,9 @@ class Read(html.parser.HTMLParser):
         a = dict(attrs)
         if a.get("id"):
             self.ids.add(a["id"])
-        if tag == "title":
+        # The page's own <title> is the first; later ones are SVG chart labels
+        # (the Weekly Report's Inflation charts, 2.46.0), not the page title.
+        if tag == "title" and self.title is None:
             self._in_title, self.title = True, ""
         if tag in ("script", "style"):
             self.skip += 1

@@ -72,6 +72,17 @@ EXTRA_PAGES = [
      "RSI, 52-week range and 200-day timing signals, market mood, bond yields, commodities and crypto, "
      "with a printable US Letter export."),
 ]
+
+
+def weekly_archive():
+    """Each Weekly Investing Report's permanent copy, weekly/<YYYYMMDD>/index.html
+    (written by scripts/invests/weekly/build.py, owner 2026-11-30), newest first.
+    Listed in the sitemap only: the sidebar and search keep the one Weekly
+    Report entry, and the latest report links to the past ones."""
+    return sorted((p.relative_to(ROOT).as_posix() for p in (ROOT / "weekly").glob("*/index.html")
+                   if re.fullmatch(r"\d{8}", p.parent.name)), reverse=True)
+
+
 GROUPS = ["Individual Stocks", "Indices & ETFs", "Leveraged Strategies", "Resources"]
 TITLES = {"index.html": f"{BRAND} - Investing Tools and Resources"}
 # Longer titles, topic first (SEO review S2, owner's approval 2026-10-03).
@@ -1616,7 +1627,7 @@ def main():
                             sm.read_text(encoding="utf-8") if sm.exists() else ""))
     urls = "".join(f"  <url><loc>{page_url(path)}</loc>"
                    + (f"<lastmod>{dates[page_url(path)]}</lastmod>" if page_url(path) in dates else "")
-                   + "</url>\n" for path in [p for p, *_ in PAGES] + [p for p, *_ in EXTRA_PAGES])
+                   + "</url>\n" for path in [p for p, *_ in PAGES] + [p for p, *_ in EXTRA_PAGES] + weekly_archive())
     (ROOT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
                                       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                       + urls + "</urlset>\n", encoding="utf-8", newline="\n")

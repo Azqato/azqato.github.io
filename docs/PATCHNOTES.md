@@ -5,6 +5,53 @@ Format: `[version] - YYYY-MM-DD`
 
 ---
 
+## [2.50.0] - 2026-11-30
+
+### Added
+- **Every Weekly Investing Report keeps its own address** (owner's request), with the Friday's date as the link in
+YYYYMMDD form, no dashes (owner's choice: year first so the folders sort by date; the page itself labels the date in US
+format, "November 27, 2026"): `/invests/weekly/20261127/`, `/invests/weekly/20261120/` and `/invests/weekly/20261113/`.
+  - `build.py <friday>` now writes that week's permanent copy to `invests/weekly/<YYYYMMDD>/index.html` (`dated()`),
+  and, when it is the newest report, the latest report at `/invests/weekly/` as before. The Friday is still given as
+  `2026-11-27`, and the data files keep that name; `slug()` makes the folder name.
+  - Each dated copy has its own canonical address, the title "Weekly Report, Nov 27, 2026 - Azqato Invests", the
+  date in its breadcrumb after a link to the latest report, and a note above the heading: "The report for the week
+  ending November 27, 2026, kept as it was published. See the latest report." Its relative links climb one more level,
+  and `check.py` confirms none is broken.
+  - The latest report lists every past report, newest first, above its footer ("Past reports: November 20, 2026 ·
+  November 13, 2026"), with a link to its own dated address (`past_links()`).
+  - A copy stays as published: later weeks do not rebuild it, so template or rule changes leave past reports alone.
+  Rebuilding an older Friday rewrites only that week's copy and leaves the latest page alone.
+  - The dated addresses are in `invests/sitemap.xml`, right after `/invests/weekly/` (`sitemap_add()` in build.py;
+  `weekly_archive()` in `site.py` keeps them when it rewrites the sitemap). The sidebar and search keep the one Weekly
+  Report entry.
+  - The November 13 and November 20 reports were archived from git as last published (commits 085dd73 and c91a7ff),
+  through the same `dated()`; their content is unchanged.
+  - PRD item 23 documents the address format, what each build writes, the backfill and the weekly release steps
+  (`sitemap-lastmod.py` now runs every week, since each week adds an address).
+
+### Changed
+- **Weekly Investing Report updated for the week ending November 27, 2026**: this week's AAII reading (survey week
+ending November 25) and a new Executive Summary in `data/summary/2026-11-27.json`. A holiday week: markets were closed
+Thursday for Thanksgiving and closed early Friday.
+- **The Fed funds rate is at Friday too**: for days FRED has not posted yet, `fetch.py` takes the effective rate from
+the Federal Reserve Bank of New York (markets.newyorkfed.org), which publishes it the next morning, so the Fed funds
+row and the yield curve gaps built on it are no longer a day behind. The Rates source note and its Explain text say
+so.
+- **Crypto is at Friday's close when the report is fetched after the weekend** (midnight UTC daily close), instead of
+the price at fetch time, so a report made on Monday still shows its own week. A fetch on the Friday or the day after
+still takes the latest price. The Other Markets source note and the crypto Explain text say which.
+
+### Fixed
+- **Weekly report crypto bullet**: "3 of 11 coins fell this week ... Litecoin the most (+11.2%)" read as if Litecoin
+had fallen the most. It now leads with the larger side ("8 of 11 coins rose") and names the biggest move on that side.
+- **VIX against the 3-month VIX**: "below the 3-month VIX (23.8)" sat next to a VIX of 23.8. When the two round to the
+same tenth, both now show two decimals (23.81 against 23.82).
+- **`check.py` read the wrong page title on the Weekly Report**: since the 2.46.0 Inflation charts it took the last
+chart label's `<title>` instead of the page's own, and failed the title rules. It now reads the first `<title>`.
+- **Sitemap dates**: `scripts/sitemap-lastmod.py` refreshed `<lastmod>` on pages in `sitemap.xml` whose dates had
+fallen behind their last commits since earlier releases (Discord, Codes, the prompts and others).
+
 ## [2.49.0] - 2026-11-29
 
 ### Added

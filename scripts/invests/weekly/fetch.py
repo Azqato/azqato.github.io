@@ -34,6 +34,7 @@ AAII_PUBLIC = HERE / "data" / "aaii.json"
 # FRED series for the yields taken from Yahoo, for a same-day inversion test.
 AAII_PRIVATE = HERE / "private" / "aaii-history.csv"
 FRED_HY = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAMLH0A0HYM2"
+NYFED_EFFR = "https://markets.newyorkfed.org/api/rates/unsecured/effr/last/10.json"
 
 # (ticker, label, group). idx = Major indices, sec = sector funds, yld = Bond
 # yields, cmd = oil, gold and crypto tiles, oth = the dollar tile.
@@ -185,6 +186,14 @@ def fred(series):
     h = pd.Series({pd.Timestamp(d): float(v) for d, v in rows if v not in ("", ".")}).sort_index()
     _own[series] = h.index[-1]
     col = TREASURY_COL.get(series) or TREASURY_REAL.get(series)
+    if series == "DFF":
+        # DFF is the New York Fed's effective Fed funds rate, which it publishes
+        # the next business morning, a day or more before FRED (2026-11-30: the
+        # Friday after Thanksgiving). Days FRED lacks come from the New York Fed.
+        req = urllib.request.Request(NYFED_EFFR, headers={"User-Agent": "Mozilla/5.0"})
+        ny = json.loads(urllib.request.urlopen(req, timeout=30).read().decode())["refRates"]
+        t = pd.Series({pd.Timestamp(r["effectiveDate"]): float(r["percentRate"]) for r in ny}).sort_index()
+        h = pd.concat([h, t[t.index > h.index[-1]]])
     if col:
         t = treasury("daily_treasury_yield_curve" if series in TREASURY_COL else "daily_treasury_real_yield_curve")[col]
         h = pd.concat([h, t[t.index > h.index[-1]]])
@@ -252,7 +261,7 @@ def fred_rows(fri):
         base = fri if t in QUARTERLY else ref
         rows.append(dict(t=t, n=n, g=g, last=last, wk=at(h, base - pd.Timedelta(days=7)), ye=at(h, pd.Timestamp(fri.year - 1, 12, 31)),
                          d=str(ref.date()), bps=yield_changes(h, last, base), q=t in QUARTERLY,
-                         src="Treasury" if (t in TREASURY_COL or t in TREASURY_REAL) and ref > fred_last(t) else "FRED"))
+                         src=("Treasury" if (t in TREASURY_COL or t in TREASURY_REAL) else "NY Fed" if t == "DFF" else "FRED") if t in _own and ref > fred_last(t) else "FRED"))
         print(t, rows[-1]["d"], last)
     return rows
 
@@ -386,7 +395,11 @@ def prices(fri):
             h = k / closes(src, "11y", adjust=False)
         else:
             h = closes(t, "11y" if fund or other or g == "yld" else "2y", adjust=fund)
-        cur = h if t in CRYPTO else upto(h, fri)
+        # Crypto trades every day: the latest price when fetched on the Friday
+        # or the day after, otherwise Friday's close, so a report fetched later
+        # still shows its own week (owner, 2026-11-20: everything at Friday).
+        live = t in CRYPTO and (pd.Timestamp(dt.date.today()) - fri).days <= 1
+        cur = h if live else upto(h, fri)
         last = float(cur.iloc[-1])
         r = dict(t=t, n=n, g=g, last=last, wk=at(h, prev), ye=at(h, ye), d=str(cur.index[-1].date()))
         if fund or other:  # total return (funds) or price change over each span; None when too young
@@ -395,7 +408,7 @@ def prices(fri):
                 s = upto(h, day)
                 young = s.empty or (h.index[0] - day).days > 21
                 r["ch"][k] = None if young else round((last / float(s.iloc[-1]) - 1) * 100, 4)
-        r["range"] = range52(t, r["d"], last if t in CRYPTO else None) if fund or other else None
+        r["range"] = range52(t, r["d"], last if live else None) if fund or other else None
         if fund:
             r["tech"] = technicals(t, fri)
         elif other:  # gap to the 200-day average, for Status (owner, 2026-11-15)

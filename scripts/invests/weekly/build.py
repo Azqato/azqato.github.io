@@ -5,8 +5,12 @@ To try changes before they go live:  build.py 2026-11-13 --demo PATH
 writes a standalone copy to PATH instead (the site's links made absolute, a
 "Demo" note on top) and leaves invests/weekly/index.html alone.
 Reads data/<friday>.json (written by fetch.py), renders every section, fills
-template.html with them and the popups in explain.html, and writes
-invests/weekly/index.html. Changes nothing else.
+template.html with them and the popups in explain.html, and writes two pages:
+invests/weekly/<YYYYMMDD>/index.html, that week's permanent copy (its own address,
+/invests/weekly/20261127/, kept as published), and, when <friday> is the newest
+report, invests/weekly/index.html, the latest report with links to the past
+ones. It also adds the dated address to invests/sitemap.xml. Changes nothing
+else; rebuilding an older Friday rewrites only that week's copy.
 
 The page is roadmap item 23 in docs/PRD.md, launched in 2.41.0: the Invests
 sidebar, Home, the Indices & ETFs page, the sitemap and search link to it
@@ -566,6 +570,9 @@ def build(D):
     # ===== 3. VIX
     v3, v3w = V["v3m"]
     ratio, ratio1 = V["cur"] / v3, V["w1"] / v3w
+    # Two decimals when the two round to the same tenth, so "below" never sits
+    # beside two equal numbers (2026-11-27: 23.81 against 23.82).
+    vdp = 2 if f"{V['cur']:.1f}" == f"{v3:.1f}" else 1
     term = "Inverted" if ratio >= 1 else "Normal"
     gap50 = M["volatility"][2]
     vmx = [
@@ -574,7 +581,7 @@ def build(D):
                                     else ("Lowest", f"the lowest close of the last {V['n']} trading days") if vbot
                                     else (f"{V['pct']:.0f}th", f"higher than {V['pct']:.0f}% of the last {V['n']} trading days"))),
         ("Past-year range", f"{V['lo'][0]:.1f} to {V['hi'][0]:.1f}", f"low {day(V['lo'][1], True)}, high {day(V['hi'][1], True)}"),
-        ("Term structure", f"<span class='{'s-caution' if term == 'Inverted' else 's-neutral'}'>{term}</span>", f"VIX {V['cur']:.1f} vs 3-month VIX {v3:.1f}"),
+        ("Term structure", f"<span class='{'s-caution' if term == 'Inverted' else 's-neutral'}'>{term}</span>", f"VIX {V['cur']:.{vdp}f} vs 3-month VIX {v3:.{vdp}f}"),
     ]
     vmxh = "<div class='mx'>" + "".join(f"<div><div class='k'>{k}</div><div class='v'>{v}</div><div class='d'>{d}</div></div>" for k, v, d in vmx) + "</div>"
     vbar = zone_bar([(b[0], b[1], b[2]) for b in VIX_BANDS], 10, 50, [(V["cur"], f"{V['cur']:.1f}", False), (V["w1"], f"{V['w1']:.1f}", True)], None)
@@ -604,7 +611,7 @@ def build(D):
              ("It is the highest close of the past year" if vtop else "It is the lowest close of the past year" if vbot
               else f"Over the past year it was lower than today on {V['pct']:.0f}% of trading days") + f", and it spent {days[common]} of {V['n']} days in the {zn(VIX_BANDS[common][1], VIX_BANDS)} zone.",
              f"It sits {C(cl(-round(gap50)), f'{abs(gap50):.0f}% ' + ('above' if gap50 >= 0 else 'below'))} its 50-day average.",
-             f"The VIX is {'above' if ratio >= 1 else 'below'} the 3-month VIX ({v3:.1f}), so expected swings over the next month are {'larger' if ratio >= 1 else 'smaller'} than over the next three months"
+             f"The VIX{f' ({V["cur"]:.2f})' if vdp == 2 else ''} is {'above' if ratio >= 1 else 'below'} the 3-month VIX ({v3:.{vdp}f}), so expected swings over the next month are {'larger' if ratio >= 1 else 'smaller'} than over the next three months"
              + (f"; a week ago the order was the other way round ({V['w1']:.1f} against {v3w:.1f})." if (ratio >= 1) != (ratio1 >= 1) else ".")]
     vall = ""
     if V.get("all"):
@@ -884,7 +891,8 @@ def build(D):
                 "GDP Growth is real GDP's growth in its latest quarter at an annual pace; it is the other way round: a rise, and Rising, are green, a fall red. Its 1M column compares it with the quarter before. "
                 "Unemployment is the share of the labor force without a job and looking for one, monthly. Mortgage rates are Freddie Mac's weekly survey averages; credit card (accounts paying interest) and car loan rates are the Fed's quarterly survey of banks.</p>"
                 "<div class='src'>Treasury and TIPS yields are the U.S. Treasury's daily yield curves (home.treasury.gov) at this Friday's close, with their history from FRED; "
-                "the other rates from FRED, including CPI and unemployment (Bureau of Labor Statistics, UNRATE) and PCE and GDP growth (Bureau of Economic Analysis, A191RL1Q225SBEA). "
+                + ("the Fed funds rate from the Federal Reserve Bank of New York, which publishes it the next morning, a day before FRED; " if any(r["t"] == "DFF" and r.get("src") == "NY Fed" for r in rows) else "")
+                + "the other rates from FRED, including CPI and unemployment (Bureau of Labor Statistics, UNRATE) and PCE and GDP growth (Bureau of Economic Analysis, A191RL1Q225SBEA). "
                 + (f"Not yet published for this Friday: {', '.join(ylabel(r['n']) for r in lag)}, shown at the latest reading ({' or '.join(day(d, True) for d in late)}), with changes measured back from that date." if late else "") + "</div></div>")
     # Inversion callout (owner, 2026-11-15): whenever any yield or gap is
     # inverted, a red callout above the table names each one. It is data, so
@@ -1000,8 +1008,9 @@ def build(D):
         "<section class='slide dense'>" + head("Other Markets", "cmd")
         + "<p class='lede'>Futures for energy and metals, the dollar index and major currencies, and crypto, which trades around the clock. Each shows its price and its change over the same periods as the funds, with the same Status.</p>"
         + returns_table([("Commodities", COM), ("Currency", grp("oth")), ("Crypto", CRY)], named=True)
-        + "<div class='src webonly'>Price change from Yahoo Finance: commodities and currencies to this Friday's close, crypto to the latest price at fetch time. "
-        "Each currency is its own index: the PHLX currency indexes for the euro, yen, pound, Canadian dollar and Swiss franc, and the yuan and won built the same way from Yahoo's exchange rates; "
+        + "<div class='src webonly'>Price change from Yahoo Finance: commodities and currencies to this Friday's close, "
+        + ("crypto to Friday's daily close (midnight UTC). " if all(r["d"] == D["friday"] for r in CRY) else "crypto to the latest price at fetch time. ")
+        + "Each currency is its own index: the PHLX currency indexes for the euro, yen, pound, Canadian dollar and Swiss franc, and the yuan and won built the same way from Yahoo's exchange rates; "
         "each is the currency's value in US cents (the yen and won per 100), so a rise means that currency got stronger."
         "<span> Status, the first that applies, with the figure that decided it in the % column: Bear (red) 20% or more below the 52-week closing high; Correction (red) 10% or more below it; Bull (green) 20% or more above the 52-week closing low; otherwise the price against its 200-day average: Rising (green) more than 5% above, Falling (red) more than 5% below, otherwise Steady.</span></div>"
         + "</section>")
@@ -1070,7 +1079,8 @@ def build(D):
               (f"Its highest close of the past year (range {V['lo'][0]:.1f} to {V['hi'][0]:.1f}); " if vtop
                else f"Its lowest close of the past year (range {V['lo'][0]:.1f} to {V['hi'][0]:.1f}); " if vbot
                else f"Lower than today on {V['pct']:.0f}% of the past year's trading days (range {V['lo'][0]:.1f} to {V['hi'][0]:.1f}); ")
-              + f"{'above' if ratio >= 1 else 'below'} the 3-month VIX ({v3:.1f}), {'the reverse of the usual order' if ratio >= 1 else 'the usual order'}.")
+              + (f"at {V['cur']:.2f}, " if vdp == 2 else "")
+              + f"{'above' if ratio >= 1 else 'below'} the 3-month VIX ({v3:.{vdp}f}), {'the reverse of the usual order' if ratio >= 1 else 'the usual order'}.")
     # Timing signals
     tw_timing = (f"AAII and VIX combined: {B(f'Tier {T} (' + C(TIER_TONE[T], TIERS[T][0]) + ')')}; {strongest(idx, 'major fund')}.",
                  cautions(idx) + pulls(idx))
@@ -1108,10 +1118,16 @@ def build(D):
     # Crypto
     btc = next(r for r in CRY if r["t"] == "BTC-USD")
     eth = next((r for r in CRY if r["t"] == "ETH-USD"), None)
-    cbig = max(CRY, key=lambda r: abs(wk(r)))
     cdown = sum(wk(r) < 0 for r in CRY)
     cyb, cyw = max(CRY, key=yt), min(CRY, key=yt)
-    tw_crypto = ((f"All {len(CRY)} coins fell" if cdown == len(CRY) else f"All {len(CRY)} coins rose" if not cdown else f"{cdown} of {len(CRY)} coins fell")
+    # Lead with whichever side has more coins, and name the biggest move on
+    # that side, so "the most" never follows the wrong verb (2026-11-27:
+    # "3 of 11 coins fell ... Litecoin the most (+11.2%)").
+    cup = len(CRY) - cdown
+    cside = [r for r in CRY if (wk(r) < 0) == (cdown > cup)]
+    cbig = max(cside, key=lambda r: abs(wk(r)))
+    tw_crypto = ((f"All {len(CRY)} coins fell" if cdown == len(CRY) else f"All {len(CRY)} coins rose" if not cdown
+                  else f"{cdown} of {len(CRY)} coins fell" if cdown > cup else f"{cup} of {len(CRY)} coins rose")
                  + f" this week: Bitcoin {pv(wk(btc))}" + (f", Ethereum {pv(wk(eth))}" if eth else "")
                  + f", {nm(cbig)} the most ({pv(wk(cbig))}).",
                  f"In crypto, year to date {nm(cyb)} {leads(cyb, 'ytd')} and {nm(cyw)} trails ({pv(yt(cyw))}).")
@@ -1176,6 +1192,70 @@ DEMO_NOTE = ("<p style='margin:0 0 14px;padding:8px 12px;border:1px dashed var(-
              "<b>Demo</b>: proposed changes, not yet on azqato.com.</p>")
 
 
+ARCHIVE = OUT.parent
+DATED = re.compile(r"\d{8}")
+
+
+def slug(friday):
+    """A report's folder and address: the Friday as YYYYMMDD, no dashes (owner,
+    2026-11-30), year first so the folders sort by date. Pages show the date in
+    US format ("November 27, 2026")."""
+    return friday.replace("-", "")
+
+
+def nice(friday):
+    s = slug(friday)
+    d = dt.date(int(s[:4]), int(s[4:6]), int(s[6:]))
+    return f"{d:%B} {d.day}, {d.year}"
+
+
+def dated(page, friday):
+    """A report as its permanent copy at invests/weekly/<YYYYMMDD>/ (owner,
+    2026-11-30: every report keeps its own address, the date as the link).
+    One folder deeper, so the site's relative links climb one more level; the
+    canonical address, title and breadcrumb name the week, and a note links to
+    the latest report. Also used once to archive the 2026-11-13 and 2026-11-20
+    reports from git, so it works on pages from earlier templates too."""
+    label = nice(friday)
+    page = page.replace('href="../', 'href="../../').replace("href='../", "href='../../")
+    page = re.sub(r'<link rel="canonical" href="[^"]*">',
+                  f'<link rel="canonical" href="{SITE}weekly/{slug(friday)}/">', page, count=1)
+    page = re.sub(r"<title>Weekly Investing Report[^<]*</title>",
+                  # the date within the first 30 characters, which check.py keeps unique
+                  f"<title>Weekly Report, {dt.date.fromisoformat(friday):%b} {int(friday[8:])}, {friday[:4]} - Azqato Invests</title>", page, count=1)
+    page = page.replace('<span aria-current="page">Weekly Report</span>',
+                        f'<a href="../index.html">Weekly Report</a><span aria-hidden="true">/</span><span aria-current="page">{label}</span>', 1)
+    note = (f"<p style='margin:0 0 14px;font-size:0.85rem;color:var(--muted)'>The report for the week ending {label}, "
+            "kept as it was published. <a href='../index.html'>See the latest report</a>.</p>")
+    return page.replace('<div class="head">', note + '<div class="head">', 1)
+
+
+
+def past_links(friday):
+    """The latest report's list of every earlier report, newest first."""
+    weeks = sorted((p.parent.name for p in ARCHIVE.glob("*/index.html")
+                    if DATED.fullmatch(p.parent.name) and p.parent.name < slug(friday)), reverse=True)
+    if not weeks:
+        return ""
+    return ("<p style='font-size:0.85rem;color:var(--muted)'>Past reports: "
+            + " · ".join(f"<a href='{w}/index.html'>{nice(w)}</a>" for w in weeks)
+            + f". This week's report keeps its own address too: <a href='{slug(friday)}/index.html'>{nice(friday)}</a>.</p>" + "\n")
+
+
+def sitemap_add(friday):
+    """Lists the dated address in invests/sitemap.xml, after the Weekly Report's
+    (scripts/invests/site.py lists the dated folders too when it rewrites it)."""
+    sm = ROOT / "invests" / "sitemap.xml"
+    s = sm.read_text(encoding="utf-8")
+    url = f"{SITE}weekly/{slug(friday)}/"
+    if f"<loc>{url}</loc>" in s:
+        return
+    line = re.search(rf"  <url><loc>{re.escape(SITE)}weekly/</loc>.*?</url>" + "\n", s)
+    assert line, "the Weekly Report is missing from invests/sitemap.xml"
+    s = s[:line.end()] + f"  <url><loc>{url}</loc></url>" + "\n" + s[line.end():]
+    sm.write_text(s, encoding="utf-8", newline="\n")
+
+
 def main(friday, demo=None):
     D = json.loads((HERE / "data" / f"{friday}.json").read_text(encoding="utf-8"))
     if os.environ.get("WEEKLY_MOCK_INVERT"):
@@ -1211,7 +1291,16 @@ def main(friday, demo=None):
         pathlib.Path(demo).write_text(page, encoding="utf-8", newline="\n")
         print("wrote demo", demo, "for", week)
         return
-    OUT.write_text(page, encoding="utf-8", newline="\n")
+    copy = ARCHIVE / slug(friday) / "index.html"
+    copy.parent.mkdir(exist_ok=True)
+    copy.write_text(dated(page, friday), encoding="utf-8", newline="\n")
+    print("wrote", copy.relative_to(ROOT), "for", week)
+    sitemap_add(friday)
+    newest = max(p.parent.name for p in ARCHIVE.glob("*/index.html") if DATED.fullmatch(p.parent.name))
+    if slug(friday) < newest:
+        print("left", OUT.relative_to(ROOT), "alone: the latest report is", newest)
+        return
+    OUT.write_text(page.replace("<footer>", past_links(friday) + "<footer>", 1), encoding="utf-8", newline="\n")
     print("wrote", OUT.relative_to(ROOT), "for", week)
 
 
