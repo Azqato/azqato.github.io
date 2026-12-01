@@ -1240,52 +1240,162 @@ def dated(page, friday):
 
 
 
-def archive_page():
+def archive_page(demo=None):
     """Past Weekly Reports, invests/weekly/archive/index.html (owner, 2026-11-30,
-    2.51.0): every dated report, newest first, with three headline figures from
-    that week's data (the S&P 500's week, the VIX, AAII bearishness), in the
-    report's own styles. Rewritten by every live build; listed in the Invests
-    sidebar under Weekly Report (EXTRA_PAGES in scripts/invests/site.py)."""
+    2.51.0; columns 2.52.0): every dated report, newest first, one row a week:
+    the date, a Headline (data/headlines.json, or the start of the week's
+    Executive Summary), then SPY, QQQ, VXUS, the VIX, the 2, 10 and 30-year
+    yields, Fed funds, CPI, the 30-year mortgage rate, oil, gold, the US dollar
+    and Bitcoin, colored as in the report and without labels. The table sits in
+    a box about a screen tall that scrolls both ways, with the header row and
+    the date column fixed (on a phone the date is short, 11/27/2026, and the
+    headline wraps); it shows 52 weeks (a year) and adds 52 more each time
+    it is scrolled to the bottom. Rewritten by every live build; listed in the
+    Invests sidebar under Weekly Report (EXTRA_PAGES in scripts/invests/site.py).
+    With demo, writes a standalone copy there instead (absolute links, and the
+    weeks repeated to 120 rows so the scrolling can be tried)."""
     tpl = (HERE / "template.html").read_text(encoding="utf-8")
     head = tpl[:tpl.index("</head>")]
     head = re.sub(r"<!--.*?-->\n", "", head, flags=re.S)
     head = re.sub(r"<title>[^<]*</title>", "<title>Past Weekly Reports - Azqato Invests</title>", head, count=1)
     head = re.sub(r'<meta name="description" content="[^"]*">',
-                  '<meta name="description" content="Every Weekly Investing Report from Azqato Invests, newest first, each kept as it was published, with the S&amp;P 500\'s week, the VIX and AAII bearish sentiment.">', head, count=1)
+                  '<meta name="description" content="Every Weekly Investing Report from Azqato Invests, newest first, each kept as it was published, with the week\'s headline and its key figures.">', head, count=1)
     head = re.sub(r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{SITE}weekly/archive/">', head, count=1)
+    head += ("<style>"
+             "main { max-width:1480px; }"  # wider than the report's 960px, so all columns fit on a wide screen (owner, 2026-11-30)
+             " .scroll { max-height:75vh; overflow:auto; padding:0; }"
+             " .past td, .past th { white-space:nowrap; }"
+             " .past td.hd, .past th.hd { text-align:left; } .past td.hd { color:var(--muted); font-size:0.85rem; }"
+             " .past thead th { position:sticky; top:0; z-index:2; background:var(--card); box-shadow:inset 0 -1px var(--line); }"
+             " .past tr > :first-child { position:sticky; left:0; z-index:1; background:var(--card); box-shadow:inset -1px 0 var(--line); }"
+             " .past thead th:first-child { z-index:3; box-shadow:inset -1px -1px var(--line); }"
+             " .past .latest { display:block; font-size:0.75rem; }"
+             " .shown { margin:8px 2px 0; font-size:0.8rem; color:var(--muted); }"
+             " .past .sd { display:none; }"
+             " @media print { .scroll { max-height:none; overflow:visible; } .past tr[hidden] { display:table-row; } .shown { display:none; } }"
+             " @media (max-width:640px) { .past td, .past th { padding:7px 8px; } .past td { font-size:0.85rem; }"
+             " .past .ld { display:none; } .past .sd { display:inline; } .past td.hd { white-space:normal; min-width:150px; max-width:170px; } }"
+             "</style>\n")
     weeks = sorted((p.parent.name for p in ARCHIVE.glob("*/index.html") if DATED.fullmatch(p.parent.name)), reverse=True)
-    rows = ""
+    NA = C("mut", "n/a")
+    PAGE = 52  # weeks shown at a time (owner, 2026-11-30)
+    HEADLINE_MAX = 42  # characters (owner, 2026-11-30)
+    hf = HERE / "data" / "headlines.json"
+    HEADLINES = json.loads(hf.read_text(encoding="utf-8")) if hf.exists() else {}
+    for k, v in HEADLINES.items():
+        assert len(v) <= HEADLINE_MAX, f"the {k} headline is {len(v)} characters (max {HEADLINE_MAX})"
+
+    def headline(iso):
+        """The week's headline (owner, 2026-11-30: written by Claude Code each
+        week in data/headlines.json, at most 42 characters). Without one, the
+        first sentence of the week's Executive Summary, without its asides in
+        parentheses, cut at a word."""
+        if iso in HEADLINES:
+            return HEADLINES[iso]
+        sm = HERE / "data" / "summary" / f"{iso}.json"
+        if not sm.exists():
+            return ""
+        s = re.split(r"(?<=\.)\s", json.loads(sm.read_text(encoding="utf-8"))[0], maxsplit=1)[0]
+        s = re.sub(r"\*\*(?:\w[\w-]*:)?(.+?)\*\*|\{\w[\w-]*:(.+?)\}", lambda m: m.group(1) or m.group(2), s)  # plain text
+        s = re.sub(r"\s*\([^)]*\)", "", s).strip()
+        if len(s) > HEADLINE_MAX:
+            s = s[:HEADLINE_MAX - 3].rsplit(" ", 1)[0].rstrip(",;:") + "..."
+        return s
+
+    # CPI by today's method for every week (owner, 2026-11-30): the newest
+    # week's 10-year CPI series, which compares each month with the same
+    # calendar month a year earlier (the 2026-11-22 fix). Reports fetched before
+    # the fix kept a rate for October 2026 against September 2025 (BLS published
+    # no October 2025 CPI); the table shows the latest month with a rate instead.
+    newest_data = max((p for p in (HERE / "data").glob("*.json") if re.fullmatch(r"\d{4}-\d{2}-\d{2}", p.stem)), default=None)
+    CPI_SERIES = []
+    if newest_data:
+        CPI_SERIES = [(m, v) for m, v in (json.loads(newest_data.read_text(encoding="utf-8")).get("inflation_10y") or {}).get("cpi", []) if v is not None]
+
+    def ret(t):
+        return lambda D, by: pv(by[t]["ch"]["w"]) if t in by else None
+
+    def yld(*ts):
+        # The level, colored by its weekly change as in the Rates table (red
+        # up, green down); no label (owner, 2026-11-30). The first ticker the
+        # week's data has (the 10 and 30-year were ^TNX and ^TYX before 2.44.3).
+        def f(D, by):
+            r = next((by[t] for t in ts if by.get(t, {}).get("bps")), None)
+            return C(cl(-round(r["bps"]["w"])), f"{r['last']:.2f}%") if r else None
+        return f
+
+    def vix(D, by):
+        v = (D.get("vix") or {}).get("cur")
+        return None if v is None else C(fear_class(band(v, VIX_BANDS)[1], VIX_BANDS), f"{v:.1f}")  # its zone's color, no label
+
+    def cpi(D, by):
+        # The latest CPI month published by that Friday, its change over a
+        # year, red if it rose from the month before and green if it fell.
+        r = next((r for r in D.get("inflation") or [] if r["t"] == "CPIAUCSL"), None)
+        if not r:
+            return None
+        known = [x for x in CPI_SERIES if x[0] <= r["month"][:7]]
+        if len(known) < 2:
+            return C(cl(-round(r["yoy"] - r["prev"], 1)), f"{r['yoy']:.1f}%")
+        (_, prev), (_, last) = known[-2], known[-1]
+        return C(cl(-round(last - prev, 1)), f"{last:.1f}%")
+
+    # (header, value), in the owner's order (2026-11-30). The yields are the
+    # three the inversion alert compares (2, 10 and 30-year).
+    COLS = [("SPY", ret("SPY")), ("QQQ", ret("QQQ")), ("VXUS", ret("VXUS")), ("VIX", vix),
+            ("2Y", yld("DGS2")), ("10Y", yld("DGS10", "^TNX")), ("30Y", yld("DGS30", "^TYX")), ("Fed Funds", yld("DFF")),
+            ("CPI", cpi), ("30Y Mortgage", yld("MORTGAGE30US")),
+            ("Oil", ret("CL=F")), ("Gold", ret("GC=F")), ("USD", ret("DX-Y.NYB")), ("BTC", ret("BTC-USD"))]
+    rows = []
     for n, w in enumerate(weeks):
         iso = f"{w[:4]}-{w[4:6]}-{w[6:]}"
         f = HERE / "data" / f"{iso}.json"
-        spy = vix = bear = C("mut", "n/a")
-        if f.exists():
-            D = json.loads(f.read_text(encoding="utf-8"))
-            r = next((r for r in D["rows"] if r["t"] == "SPY"), None)
-            if r:
-                spy = pv(r["ch"]["w"])
-            if D.get("vix", {}).get("cur") is not None:
-                v = D["vix"]["cur"]
-                vix = f"{v:.1f} " + zn(band(v, VIX_BANDS)[1], VIX_BANDS)
-            a = (D.get("aaii") or {}).get("weeks")
-            if a:
-                bear = C("bear", f"{a[-1]['bear']:.1f}%")
-        rows += (f"<tr><td><a href='../{w}/index.html'>{nice(w)}</a>" + (" <span class='mut'>(latest)</span>" if n == 0 else "")
-                 + f"</td><td>{rich(spy)}</td><td>{rich(vix)}</td><td>{rich(bear)}</td></tr>")
+        D = json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+        by = {r["t"]: r for r in D["rows"]} if D else {}
+        rows.append(f"<tr><td><a href='../{w}/index.html'><span class='ld'>{nice(w)}</span><span class='sd'>{w[4:6]}/{w[6:]}/{w[:4]}</span></a>" + (" <span class='mut latest'>Latest</span>" if n == 0 else "") + "</td>"
+                    + f"<td class='hd'>{E(headline(iso)) or rich(NA)}</td>"
+                    + "".join(f"<td>{rich((fn(D, by) if D else None) or NA)}</td>" for _, fn in COLS) + "</tr>")
+    if demo and rows:
+        # Demo only: the real weeks repeated, marked, to fill 120 rows.
+        real = list(rows)
+        while len(rows) < 120:
+            rows.append(real[len(rows) % len(real)].replace(" <span class='mut latest'>Latest</span>", "")
+                        .replace("</a></td>", "</a> <span class='mut latest'>Demo copy</span></td>", 1))
+    heads = "<th>Week Ending</th><th class='hd'>Headline</th>" + "".join(f"<th>{h}</th>" for h, _ in COLS)
+    total = len(rows)
+    # 52 weeks at a time: the rest are in the page (search engines and readers
+    # without JavaScript get them all) and are shown 52 more each time the box
+    # is scrolled to the bottom.
+    script = ("<script>(function(){var b=document.querySelector('.scroll'),r=[].slice.call(b.querySelectorAll('tbody tr')),"
+              f"s=document.querySelector('.shown'),k={PAGE},n=k;"
+              "function show(){r.forEach(function(x,i){x.hidden=i>=n;});"
+              "s.textContent=n>=r.length?'All '+r.length+' weeks shown.':'Showing the latest '+n+' of '+r.length+' weeks. Scroll down in the table for more.';}"
+              "show();b.addEventListener('scroll',function(){if(n<r.length&&b.scrollTop+b.clientHeight>=b.scrollHeight-60){n+=k;show();}});})();</script>\n")
     body = ("<body>\n<main>\n"
             '<nav class="crumbs" aria-label="Breadcrumb"><a href="../../index.html">Azqato Invests</a><span aria-hidden="true">/</span>'
             '<a href="../../indices/index.html">Indices &amp; ETFs</a><span aria-hidden="true">/</span>'
             '<a href="../index.html">Weekly Report</a><span aria-hidden="true">/</span><span aria-current="page">Past Reports</span></nav>\n'
-            '<div class="head"><div><h1>Past Weekly Reports</h1><p class="sub">Every Weekly Investing Report, newest first, each kept as it was published.</p></div></div>\n'
-            "<p class='lede'>Each row links to that week's full report. The figures are from the week ending that Friday: "
-            "the S&amp;P 500 (SPY) total return over the week, the VIX's close and its zone, and the share of AAII members who were bearish.</p>\n"
-            "<div class='card wrap'><table><thead><tr><th>Week ending</th><th>S&amp;P 500</th><th>VIX</th><th>AAII bearish</th></tr></thead><tbody>"
-            + rows + "</tbody></table></div>\n"
+            '<div class="head"><div><h1>Past Weekly Reports</h1></div></div>\n'
+            # No subtitle or intro text (owner, 2026-11-30).
+            "<div class='card scroll' tabindex='0' role='region' aria-label='Past Weekly Reports table'><table class='past'><thead><tr>" + heads + "</tr></thead><tbody>"
+            + "".join(rows) + "</tbody></table></div>\n"
+            f"<p class='shown'>{total} weeks.</p>\n" + script +
             '<footer>Information only, not advice. <a href="../index.html">Latest Weekly Report</a> · <a href="../../index.html">Azqato Invests</a> · '
             '<a href="../../indices/method.html">Index &amp; ETF Method</a></footer>\n</main>\n</body>\n</html>\n')
+    page = head + "</head>\n" + body
+    if demo:
+        for rel, url in (("../../indices/method.html", SITE + "indices/method"), ("../../indices/index.html", SITE + "indices/"),
+                         ("../../index.html", SITE), ("../index.html", SITE + "weekly/")):
+            page = page.replace(f'href="{rel}', f'href="{url}').replace(f"href='{rel}", f"href='{url}")
+        page = re.sub(r"href='\.\./(\d{8})/index\.html'", lambda m: f"href='{SITE}weekly/{m.group(1)}/'", page)
+        assert 'href="../' not in page and "href='../" not in page, "a relative site link is left in the demo"
+        page = page.replace('<nav class="crumbs"', DEMO_NOTE + '<nav class="crumbs"', 1)
+        pathlib.Path(demo).write_text(page, encoding="utf-8", newline="\n")
+        print("wrote demo", demo, "with", len(weeks), "reports")
+        return
     out = ARCHIVE / "archive" / "index.html"
     out.parent.mkdir(exist_ok=True)
-    out.write_text(head + "</head>\n" + body, encoding="utf-8", newline="\n")
+    out.write_text(page, encoding="utf-8", newline="\n")
     print("wrote", out.relative_to(ROOT), "with", len(weeks), "reports")
 
 
@@ -1360,7 +1470,9 @@ def main(friday, demo=None):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    if len(args) == 3 and args[1] == "--demo":
+    if len(args) == 2 and args[0] == "--archive-demo":
+        archive_page(args[1])
+    elif len(args) == 3 and args[1] == "--demo":
         main(args[0], args[2])
     elif len(args) == 1:
         main(args[0])

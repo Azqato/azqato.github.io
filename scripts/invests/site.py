@@ -76,7 +76,8 @@ EXTRA_PAGES = [
     # sidebar and search (weekly_archive() lists them in the sitemap).
     ("weekly/archive/index.html", "Past Weekly Reports", "Indices & ETFs",
      "Past Weekly Reports: every Weekly Investing Report, newest first, each kept as it was published, "
-     "with the S&P 500's week, the VIX and AAII bearish sentiment."),
+     "with each week's headline, SPY, QQQ and VXUS returns, the VIX, the 2, 10 and 30-year Treasury yields, "
+     "the Fed funds rate, CPI, the 30-year mortgage rate, oil, gold, the US dollar and Bitcoin."),
 ]
 
 

@@ -5,6 +5,37 @@ Format: `[version] - YYYY-MM-DD`
 
 ---
 
+## [2.52.0] - 2026-11-30
+
+### Changed
+- **Past Weekly Reports shows more of each week** (`/invests/weekly/archive/`, owner's choice from a demo with every
+candidate column). Columns, in order: Week Ending, Headline, SPY, QQQ, VXUS, VIX, 2Y, 10Y, 30Y, Fed Funds, CPI,
+30Y Mortgage, Oil, Gold, USD and BTC. It replaces 2.51.0's S&P 500, VIX and AAII bearish columns.
+- **Color, not labels**: returns are green up and red down; the VIX is in its zone's color without the zone's name;
+yields, Fed funds and the mortgage rate show their level, red if it rose over the week and green if it fell, without
+the change in bps; CPI is red if inflation rose from the month before.
+- **A short headline for each week**, at most 42 characters, from the new `scripts/invests/weekly/data/headlines.json`
+(written each week with the Executive Summary; the build stops if one is longer). Without one, the table uses the
+first sentence of that week's summary, cut at a word. Headlines are written for November 13, 20 and 27.
+- **The table scrolls in its own box** about three quarters of the window tall, with the header row and the date
+column fixed. It shows the latest 52 weeks and adds 52 more each time it is scrolled to the bottom, with a line
+under it giving the count. Every row is in the page for search engines, readers without JavaScript and printing.
+- **Wider on big screens** (up to 1480px, so all 16 columns fit), and on a phone the date is short (11/27/2026) and
+the headline wraps.
+- The page's subtitle and intro text are removed: just the heading and the table.
+- The Invests and main site search entries for the page list the new columns.
+
+### Fixed
+- **November 13's CPI reads 3.7% in the table**, by today's method (each month against the same calendar month a
+year earlier). That week's data was fetched before the 2026-11-22 fix and holds 4.1%, October 2026 against September
+2025; the archived report itself still says 4.1%, as published.
+- The 10 and 30-year yields are read from `^TNX` and `^TYX` in data from before 2.44.3, so November 13 shows them.
+
+### Notes
+- `build.py --archive-demo <path>` writes a standalone copy of the page for review, with the weeks repeated to
+120 rows to try the scrolling.
+- PRD item 23 records the columns, colors, headline rule, CPI method and layout.
+
 ## [2.51.1] - 2026-11-30
 
 ### Fixed
