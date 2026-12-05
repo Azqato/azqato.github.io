@@ -546,8 +546,10 @@ def build(D):
         a_pts.append(f"It {'rose' if d1 >= 0 else 'fell'} {fv(d1)} points from last week"
                      + (f" and {'rose' if dk >= 0 else 'fell'} {fv(dk)} over {A['span']} weeks." if dk is not None else "."))
     a_pts.append(f"The bull-bear spread of {sg(spread)} is {abs(spread - avg['spread']):.1f} points {'below' if spread < avg['spread'] else 'above'} its long-run average of {sg(avg['spread'])}.")
-    a_pts.append(f"Bearish readings have topped bullish ones for {atleast(bb_exact)}{plural(bb, 'week')} in a row"
-                 + (f", and this is {'the first week' if b50 == 1 else f'week {b50}'} above 50%." if b50 else "."))
+    # A count of zero reads as a sentence of its own (sense check, 2026-12-04).
+    a_pts.append((f"Bearish readings have topped bullish ones for {atleast(bb_exact)}{plural(bb, 'week')} in a row"
+                  + (f", and this is {'the first week' if b50 == 1 else f'week {b50}'} above 50%." if b50 else "."))
+                 if bb else "Bullish readings are at or above bearish ones this week.")
     if cur["bear"] > hi["bear"][0]:
         a_pts.append(f"That is above the 1-year bearish high of {hb_s} ({day(hi['bear'][1], True)}).")
     if A["pct"] is not None:
@@ -1156,7 +1158,8 @@ def build(D):
     spy = next(r for r in idx if r["t"] == "SPY")
     s_best, s_worst = max(sec, key=lambda r: r["ch"]["w"]), min(sec, key=lambda r: r["ch"]["w"])
     EXEC = [
-        f"The S&P 500 (SPY) {rose(spy['ch']['w'])} {pv(spy['ch']['w'])} this week and is {pv(spy['ch']['ytd'])} year to date; "
+        # A change that rounds to 0.0% is flat, not a fall (sense check, 2026-12-04).
+        f"The S&P 500 (SPY) {'was flat at' if round(spy['ch']['w'], 1) == 0 else rose(spy['ch']['w'])} {pv(spy['ch']['w'])} this week and is {pv(spy['ch']['ytd'])} year to date; "
         + ("none of the" if not ups else "all" if ups == len(idx) else f"{ups} of the") + f" {len(idx)} major funds rose.",
         f"Among sectors, {short(s_best)} ({s_best['t']}) {'led at' if s_best['ch']['w'] > 0 else 'fell the least,'} {pv(s_best['ch']['w'])} and {short(s_worst)} ({s_worst['t']}) {'trailed at' if s_worst['ch']['w'] > 0 else 'fell the most,'} {pv(s_worst['ch']['w'])}.",
         f"The VIX is {V['cur']:.1f} ({zn(vz, VIX_BANDS)}) and AAII bearish sentiment is {bear_s} ({zn(az, AAII_BANDS)}); combined, Tier {T} ({C(TIER_TONE[T], TIERS[T][0])}).",

@@ -5,6 +5,35 @@ Format: `[version] - YYYY-MM-DD`
 
 ---
 
+## [2.53.0] - 2026-12-05
+
+### Added
+- **Weekly Investing Report for Friday, December 4, 2026** at `/invests/weekly/` and its own address,
+`/invests/weekly/20261204/`. The November 27 report keeps its address, unchanged. Past Weekly Reports lists four
+weeks, the newest headed "Bitcoin's worst week since 2022; SPY flat".
+- AAII reading for the survey week ending December 2: 42.7% bullish, 22.6% neutral, 34.7% bearish
+(`data/aaii.json`).
+- Executive Summary (`data/summary/2026-12-04.json`) and headline (`data/headlines.json`). The summary calls out:
+  - Bitcoin's -24.8% week, its worst since June 2022, to its past-year low.
+  - Monero and Litecoin's worst weeks since mid-2022, and five coins at past-year lows.
+  - The Russell 2000, international stocks and industrials leaving their corrections.
+  - Energy, communication services and tech within half a point of leaving theirs.
+  - Consumer staples and the dollar at past-year highs.
+
+### Fixed
+- **Wording for a flat week**: the generated summary said "The S&P 500 (SPY) fell 0.0%"; a weekly change that
+rounds to zero now reads "was flat at 0.0%".
+- **Wording for a zero streak**: the AAII page said "Bearish readings have topped bullish ones for 0 weeks in a
+row"; when bullish is at or above bearish it now reads "Bullish readings are at or above bearish ones this week".
+
+### Notes
+- **Yields are Thursday's (December 3).** Treasury.gov had not posted Friday's yield curves by early Saturday, and FRED
+was a day behind as usual. The owner chose to publish with Thursday's figures. The Rates page dates them Dec 3, 2026,
+and the Executive Summary says they run through Thursday. Affected: the Treasury yields and TIPS (from Treasury.gov),
+plus the yield curve rows, Fed funds, mortgage rates and the high-yield spread (from FRED). Crypto is at its latest
+price at the fetch (Friday 11:23 pm Pacific), as on any fetch made on the Friday or the day after.
+- PRD item 23 adds both wording cases to the sense-check list and records the late Treasury data.
+
 ## [2.52.0] - 2026-11-30
 
 ### Changed
