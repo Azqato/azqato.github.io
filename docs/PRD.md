@@ -1405,7 +1405,7 @@ The proxies available, in descending order of usefulness:
 
 ## Roadmap at a glance
 
-**Status refreshed 2026-10-08:** open items are 1 (the owner's read-through) and 22; Later holds 15d, 16 and 17. **Added 2026-11-13:** item 23, the Weekly Investing Report. **Added 2026-11-15:** item 24, alternative and geopolitical indicators for that report. Item 25, automating the weekly update. **Added 2026-12-07:** item 26, an unemployment trend signal for the investing signals and the Weekly Investing Report; **built the same day (2.54.0)**.
+**Status refreshed 2026-10-08:** open items are 1 (the owner's read-through) and 22; Later holds 15d, 16 and 17. **Added 2026-11-13:** item 23, the Weekly Investing Report. **Added 2026-11-15:** item 24, alternative and geopolitical indicators for that report. Item 25, automating the weekly update. **Added 2026-12-07:** item 26, an unemployment trend signal for the investing signals and the Weekly Investing Report; **built the same day (2.54.0)**. Items 27 to 31, five more candidate signals, sit under Undecided (far future), below Later.
 
 Organized 2026-10-02 at the owner's request: every open item from both halves of the site in one place, in a suggested order. Each item's detail stays where it was written: Part 1 below, or Part 2, Invests: Roadmap (P numbers). Nothing here is scheduled until the owner says so.
 
@@ -1470,6 +1470,20 @@ Organized 2026-10-02 at the owner's request: every open item from both halves of
 | 20 | Extract `music.html`'s script to `viz.js` | Not scheduled, below. **Done 2.13.9:** `music/viz.js` |
 | 15d | Smoke-test script, `scripts/smoke.py`, run locally (moved from the build pass by the owner, 2026-10-02) | The next build pass, below |
 | 21 | A brand per section and an emoji per page (favicon and title icon), the lion for the home page and any page without its own (owner's decision, 2026-10-02) | **Done 2.13.1** (emoji favicons) |
+
+**Undecided (far future)**
+
+Added 2026-12-07 at the owner's request: "document these suggestions but not update them yet. save it as roadmap items for far future undecided so far". Candidate signals in the spirit of the unemployment trend (item 26): each a measured reading from a source Claude Code can fetch (item 23's rule), turned into a few steps, describing the market and never advising. None is decided or scheduled; each would follow item 26's path (backtest, demos, the owner's approval) and would appear on the Weekly Report's Signals page, the Past Weekly Reports table if wanted, and the Index & ETF Method. Claude's suggested order, if any go ahead: 27 and 29 first (27 is weekly and leads item 26; 29 needs no new data), then 28 and 30.
+
+| # | Item | Where it's detailed |
+|---|---|---|
+| 27 | **Initial jobless claims.** New filings for unemployment benefits each week (US Department of Labor, FRED `ICSA`, published Thursdays). Usually rises a few months before the unemployment rate, which turns late, and it is weekly, which suits the report. Possible steps, like item 26: the 4-week average a set amount (for example 15%) above its 52-week low for 2+ or 4+ weeks. Needs a backtest to set the threshold | This row (Claude's suggestion, 2026-12-07; undecided) |
+| 28 | **Sahm rule.** The standard recession indicator: it triggers when the 3-month average unemployment rate is 0.5 points or more above its lowest of the past 12 months (FRED `SAHMREALTIME`, monthly). Since 1970 it has fired near the start of each recession with few false alarms, so it would cross-check item 26's rule. Possible steps: below 0.3, 0.3 to 0.5, triggered at 0.5 or more | This row (Claude's suggestion, 2026-12-07; undecided) |
+| 29 | **Credit stress.** The high-yield spread (ICE BofA, FRED `BAMLH0A0HYM2`), already fetched for the Market Mood page but shown only as a number. It often widens before stocks fall, and widening into a crisis came before many of the worst drops (2008, 2020). Possible steps by distance above its 1-year average: Normal, Elevated at +1 point, Stress at +3 points. No new data source | This row (Claude's suggestion, 2026-12-07; undecided) |
+| 30 | **Yield curve un-inversion.** A callout when an inverted curve turns positive again (for example the 10-year back above the 2-year) within the last 12 months. Historically recessions tend to begin after the curve un-inverts, not when it first inverts; the report's Inverted alert (item 23, 2.46.1) fires only on inversion. Uses data already fetched | This row (Claude's suggestion, 2026-12-07; undecided) |
+| 31 | **Financial conditions.** The Chicago Fed's National Financial Conditions Index (FRED `NFCI`, weekly, Wednesdays), one number for credit, funding and market stress; above 0 means tighter than average. Possible steps: Loose (below -0.3), Normal, Tight (above 0) | This row (Claude's suggestion, 2026-12-07; undecided) |
+
+Considered and left out (2026-12-07): the ISM manufacturing index and the Conference Board's Leading Economic Index (not free to fetch); the Cboe put/call ratio and the NAAIM exposure index (possible contrarian readings like AAII, but their sources need checking first); the copper-to-gold ratio (too noisy as a signal).
 
 **Owner's answers for the next build pass (2026-10-02).** Recorded before building so the pass needs no further questions:
 
