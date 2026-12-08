@@ -538,6 +538,53 @@ CONTENT_EDITS = {
          "          extrasHtml(q, false) +\n"
          "        '</div>';"),
     ],
+    # Unemployment trend (roadmap item 26, owner, 2026-12-07): a section after
+    # AAII, its contents entry, and a row in What Strong Signals Look Like,
+    # which then covers eleven metrics. The Weekly Report's Signals page shows
+    # the reading each week (scripts/invests/weekly/build.py, unemp_trend()).
+    'stocks/indices.html': [
+        ('                <li><a href="#section-aaii">AAII Investor Sentiment</a></li>\n',
+         '                <li><a href="#section-aaii">AAII Investor Sentiment</a></li>\n'
+         '                <li><a href="#section-unemployment">Unemployment Trend</a></li>\n'),
+        ('          <!-- Structural Quality Metrics -->\n',
+         '          <!-- Unemployment Trend -->\n'
+         '          <section id="section-unemployment" class="section">\n'
+         '            <h2>Unemployment Trend</h2>\n'
+         '            <p>The VIX, RSI and AAII readings describe the market. The unemployment rate describes the economy underneath it. '
+         'The Bureau of Labor Statistics publishes it in the monthly jobs report, on the first Friday of each month, for the month before. '
+         'Every major crash since 2000 came with rising unemployment: the dot-com crash of 2000 to 2002, the 2008 financial crisis and the 2020 COVID crash. '
+         'When people lose jobs they spend less, company earnings fall, and a pullback can turn into a bear market.</p>\n'
+         '            <p>The signal follows the direction of the rate, not its level. "Rising" means the rate is 0.3 points or more above its lowest reading of the past 12 months. '
+         'A single 0.1-point uptick is within the survey\'s normal noise, so it does not count on its own; the steps count how many months in a row the rate has stayed that far above its low.</p>\n'
+         '            <div class="how-to-read">\n'
+         '              <ul>\n'
+         '                <li><span class="badge badge-good">Stable</span> The rate is within 0.3 points of its 12-month low, whether it is flat, falling or up by less than that. The usual backdrop: the other timing signals read as normal.</li>\n'
+         '                <li><span class="badge badge-caution">Rising 2+ months</span> The rate has been 0.3 points or more above its 12-month low for 2 months in a row. The job market is weakening; a dip that looks like a buying chance may have further to fall.</li>\n'
+         '                <li><span class="badge badge-negative">Rising 4+ months</span> The rate has been 0.3 points or more above its 12-month low for 4 months or longer. Rising unemployment of this length came with each major crash since 2000.</li>\n'
+         '              </ul>\n'
+         '            </div>\n'
+         '            <h3>Limits</h3>\n'
+         '            <p>The jobless rate usually starts rising after stocks have already fallen, so this signal tends to arrive late, and not every bear market comes with it: in 2022 the S&amp;P 500 fell about 25% while unemployment fell. '
+         'Looking back from 1985 to 2026, being out of the S&amp;P 500 while the signal read Rising 4+ months would have cut its worst fall from about -53% to about -30%, with a similar yearly return (about 9.3% against 9.2%, price only, cash in Treasury bills), '
+         'but it also read Rising during strong markets, such as late 2023 to early 2025, and spent about a fifth of the time out of stocks. Past results, not a forecast.</p>\n'
+         '            <p>The <a href="../weekly/index.html">Weekly Report</a> shows the current reading on its Signals page each week.</p>\n'
+         '          </section>\n'
+         '\n'
+         '          <!-- Structural Quality Metrics -->\n'),
+        ('A quick-reference guide to all ten index and ETF metrics.',
+         'A quick-reference guide to all eleven index and ETF metrics.'),
+        ('                    <td>Retail investor pessimism at extremes. Historically marks or precedes major market bottoms. Most powerful when combined with VIX above 35.</td>\n'
+         '                  </tr>\n',
+         '                    <td>Retail investor pessimism at extremes. Historically marks or precedes major market bottoms. Most powerful when combined with VIX above 35.</td>\n'
+         '                  </tr>\n'
+         '                  <tr>\n'
+         '                    <td class="ticker-cell">Unemployment</td>\n'
+         '                    <td><span class="badge">Timing</span></td>\n'
+         '                    <td><span class="badge badge-good">Stable</span></td>\n'
+         '                    <td><span class="badge badge-caution">Rising 2+ months</span></td>\n'
+         '                    <td>The economy behind the market. A rising jobless rate came with every major crash since 2000; a stable one says a pullback is happening in a healthy economy.</td>\n'
+         '                  </tr>\n'),
+    ],
 }
 
 # The same, for the scripts copied verbatim by copy_scripts().
@@ -855,13 +902,14 @@ SPLIT = {
     "indices/index.html": {
         "method": "indices/method.html",
         "move": ["section-types", "section-dca", "section-lumpsum", "section-framework", "section-vix", "section-timing",
-                 "section-aaii", "section-quality", "section-signals", "section-sa-setup"],
+                 "section-aaii", "section-unemployment", "section-quality", "section-signals", "section-sa-setup"],
         "drop": ["guide-intro"],
         "after": ("div", "guide-intro"),
         "button": ("Read the method", "indices/method.html"),
         "cards": [("indices/method.html#section-dca", "When to buy", "DCA, lump sum and the hybrid approach."),
                   ("indices/method.html#section-timing", "Timing signals", "The VIX, RSI, the 52-week range and the 200-day average."),
                   ("indices/method.html#section-aaii", "Sentiment", "The AAII survey as a contrarian signal."),
+                  ("indices/method.html#section-unemployment", "Unemployment trend", "Whether the job market behind the market is weakening."),
                   ("indices/method.html#section-quality", "Fund quality", "Returns, yield and expense ratio."),
                   ("indices/market.html", "Market Overview", "The live market table."),
                   ("indices/vix/index.html", "VIX Strategy", "The live VIX reading and a 5-tier ETF strategy."),

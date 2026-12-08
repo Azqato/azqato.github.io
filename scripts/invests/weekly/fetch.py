@@ -357,6 +357,28 @@ def econ(fri):
     return out
 
 
+def released(month, fri):
+    """Whether BLS had released a month's unemployment rate by the Friday: each
+    month comes out on the first Friday of the next month (the jobs report)."""
+    nxt = (month + pd.DateOffset(months=1)).normalize()
+    first_friday = nxt + pd.Timedelta(days=(4 - nxt.dayofweek) % 7)
+    return first_friday <= pd.Timestamp(fri)
+
+
+def unemployment(fri):
+    """The unemployment trend signal (roadmap item 26, owner, 2026-12-07): the
+    US unemployment rate (BLS, FRED UNRATE) for every calendar month of the
+    last two years released by the Friday, None for a month BLS never
+    published (October 2025, after the 2025 lapse in federal funding)."""
+    h = fred("UNRATE")
+    h = h[[released(m, fri) for m in h.index]]
+    last = h.index[-1]
+    months = pd.date_range(end=last, periods=25, freq="MS")
+    out = [[f"{m:%Y-%m}", float(h[m]) if m in h.index else None] for m in months]
+    print("unrate", out[0], out[-1], [m for m, v in out if v is None])
+    return out
+
+
 def inflation_10y(fri):
     """The Inflation page's chart (owner, 2026-11-22): 10 years of monthly CPI
     and core CPI inflation over 12 months (BLS, CPIAUCSL and CPILFESL) and the
@@ -568,7 +590,7 @@ def forward(W, fri):
 
 def main(friday):
     fri = pd.Timestamp(friday)
-    d = {"rows": prices(fri) + fred_rows(fri) + muni(fri), "breakeven": breakeven(fri), "inflation": inflation(fri), "inflation_10y": inflation_10y(fri), "econ": econ(fri), "fetched": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
+    d = {"rows": prices(fri) + fred_rows(fri) + muni(fri), "breakeven": breakeven(fri), "inflation": inflation(fri), "inflation_10y": inflation_10y(fri), "econ": econ(fri), "unrate": unemployment(fri), "fetched": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
          "mood": mood(fri), "vix": vix_block(fri), "aaii": aaii_block(fri), "friday": friday}
     out = HERE / "data" / f"{friday}.json"
     out.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8", newline="\n")

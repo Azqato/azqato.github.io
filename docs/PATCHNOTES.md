@@ -5,6 +5,34 @@ Format: `[version] - YYYY-MM-DD`
 
 ---
 
+## [2.54.0] - 2026-12-07
+
+### Added
+- **Unemployment trend signal** (roadmap item 26, owner's request from demos). The US unemployment rate (BLS, FRED
+`UNRATE`) has three steps: **Stable** (green), **Rising 2+ months** (dark red) and **Rising 4+ months** (bright red).
+"Rising" means the rate is 0.3 points or more above its lowest reading of the past 12 months, counted in months in a
+row, so a single 0.1-point uptick does not trigger it. It stands on its own, outside the AAII and VIX tier, and
+describes the trend without advice.
+- **Weekly Report**: a fourth tile on the Signals page, a This Week bullet, a What the numbers show sentence and an
+Explain paragraph with its limits (a late signal; the 2022 bear market came with falling unemployment). This week:
+4.0%, Stable.
+- **Past Weekly Reports**: an Unemployment column after CPI, the rate in its step's color.
+- **Index & ETF Method**: an Unemployment Trend section after AAII, a row in What Strong Signals Look Like (now
+eleven metrics), and a card on the Indices & ETFs page.
+- `fetch.py` stores two years of monthly unemployment readings released by each Friday (`unrate`); the December 4
+data file gained only that key.
+
+### Fixed
+- The Signals tiles wrap on a phone instead of scrolling sideways (the fixed column count overrode the phone layout).
+
+### Notes
+- Backtest, 1985 to 2026, S&P 500 price only, cash in Treasury bills: out of stocks at Rising 4+ months, the worst
+fall was -30.2% against -52.6%, at a similar return (9.3% against 9.2% a year), in cash 22% of the time, with false
+alarms in 2020-21 and 2023-25. A months-in-a-row rule barely triggered and missed 2020; it remains available for
+demos (`WEEKLY_UNEMP_RULE=streak`), as does a made-up rise (`WEEKLY_MOCK_UNEMP=1`).
+- `check.py` records the reworded "all ten metrics" sentence as an approved change. PRD item 26 records the rule,
+backtest and pages.
+
 ## [2.53.0] - 2026-12-05
 
 ### Added

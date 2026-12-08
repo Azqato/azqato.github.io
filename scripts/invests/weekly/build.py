@@ -97,6 +97,51 @@ def tier(vix, bear):
     return 0
 
 
+# Unemployment trend (roadmap item 26, owner, 2026-12-07), from a rule the
+# owner shared: unemployment stable or falling, rising for 2+ months, rising
+# for 4+ months. "Rising" (default, UNEMP_RULE "low"): the rate is at least
+# UNEMP_GAP points above its lowest reading of the past 12 months, which a
+# single 0.1-point uptick (within the survey's noise) does not reach; the count
+# is how many months in a row that has held. The other rule ("streak"): how
+# many months in a row the rate went up from the reading before. Backtest,
+# S&P 500 1985 to 2026, price only, cash in Treasury bills, out of stocks at
+# 4+: "low" cut the worst drop from -52.6% to -30.2% at about the same return
+# (9.3% a year against 9.2%), in cash 22% of the time; "streak" barely
+# triggers (3% of the time) and missed 2020. The page describes the trend and
+# never says to reduce risk or go to cash (the report's no-posture rule).
+UNEMP_RULE = os.environ.get("WEEKLY_UNEMP_RULE", "low")
+UNEMP_GAP = 0.3
+UNEMP_STEPS = [(4, "Rising 4+ months", "k-r3"), (2, "Rising 2+ months", "k-r1"), (0, "Stable", "k-g2")]  # one word (owner, 2026-12-07)
+
+
+def unemp_trend(hist, rule=None):
+    """hist: [["YYYY-MM", rate or None], ...], oldest first. Returns the latest
+    reading, the 12-month low, the months-rising count and the step."""
+    rule = rule or UNEMP_RULE
+    known = [(m, v) for m, v in hist if v is not None]
+    counts = []
+    for i, (m, v) in enumerate(known):
+        if rule == "streak":
+            up = i > 0 and v > known[i - 1][1]
+        else:
+            win = [x for mm, x in known[:i + 1] if mm > f"{int(m[:4]) - 1}{m[4:]}"]  # the 12 calendar months to m
+            up = v - min(win) >= UNEMP_GAP - 1e-9
+        counts.append(counts[-1] + 1 if counts and up else 1 if up else 0)
+    m, v = known[-1]
+    win = [(mm, x) for mm, x in known if mm > f"{int(m[:4]) - 1}{m[4:]}"]
+    low_m, low = min(reversed(win), key=lambda p: p[1])
+    n = counts[-1]
+    step = next(s for s in UNEMP_STEPS if n >= s[0])
+    prev = known[-2][1] if len(known) > 1 else None
+    return {"month": m, "rate": v, "prev": prev, "low": low, "low_month": low_m, "n": n,
+            "label": step[1], "tone": step[2], "rule": rule, "counts": counts, "known": known}
+
+
+def month_name(m, short=False):
+    d = dt.date(int(m[:4]), int(m[5:7]), 1)
+    return f"{d:%b} {d.year}" if short else f"{d:%B} {d.year}"
+
+
 def fund_signals(r, vsig, asig):
     t = r["tech"]
     # Labels use the numbers as the page shows them (RSI and range to whole
@@ -459,6 +504,7 @@ def build(D):
     vtop, vbot = V["cur"] >= V["hi"][0], V["cur"] <= V["lo"][0]  # a past-year high or low reads as such, not "100%"
     az, asig, arange = aaii_band(cur["bear"])
     T = tier(V["cur"], cur["bear"])
+    U = unemp_trend(D["unrate"]) if D.get("unrate") else None
     for r in idx + sec:
         r["sig"] = fund_signals(r, vsig, asig)
     S = {}
@@ -674,11 +720,21 @@ def build(D):
                 "neutral": "Bearish sentiment is between 25% and 60%, so the method gives no signal either way.",
                 "caution": "Fewer than 25% of investors are bearish: optimism is high enough that the method counts it as a Caution signal."}
     say = lambda sig, txt: f"<b class='s-{sig}'>{SIG[sig]} signal.</b> {txt[sig]}"
-    market = ("<div class='mx' style='grid-template-columns:repeat(3,1fr);margin:0 0 14px'>"
+    if U:
+        # The unemployment trend tile (roadmap item 26): describes the trend
+        # and how the steps are read, never an action.
+        how = (f"Rising: months in a row {UNEMP_GAP:.1f}+ points above it."
+               if U["rule"] == "low" else "Rising: months in a row it went up.")
+        U_TILE = (f"<div><div class='k'>Unemployment trend</div><div class='v'>{U['rate']:.1f}% <span class='{U['tone']}'>{U['label']}</span></div>"
+                  f"<div class='d'>{month_name(U['month'])}: "
+                  f"{U['rate'] - U['low']:.1f} points above its 12-month low ({U['low']:.1f}%). {how}</div></div>")
+    # The tiles wrap on a narrow screen (a fixed column count here would
+    # override the phone layout and scroll sideways).
+    market = ("<div class='mx' style='grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:0 0 14px'>"
               + f"<div><div class='k'>VIX</div><div class='v'>{V['cur']:.1f} <span class='s-{vsig}'>{vz}</span></div><div class='d'>{say(vsig, VIX_SAY)}</div></div>"
               + f"<div><div class='k'>AAII bearish</div><div class='v'>{cur['bear']:.1f}% <span class='s-{asig}'>{az}</span></div><div class='d'>{say(asig, AAII_SAY)}</div></div>"
               + f"<div><div class='k'>Combined AAII and VIX</div><div class='v'>Tier {T} <span class='{TIER_TONE[T]}'>{TIERS[T][0]}</span></div><div class='d'>{E(TIERS[T][1])}</div></div>"
-              + "</div>")
+              + (U_TILE if U else "") + "</div>")
     key = ("<p class='key'>Labels follow the method's “What Strong Signals Look Like” table. Strong: RSI 45 or below, lower 25% of the 52-week range, more than 2% above the 200-day average. "
            "Caution: RSI above 70, top 10% of the range, more than 2% below the 200-day average. Counts include the VIX and AAII. " + method_link("section-timing", "The timing signals") + "</p>")
     dca = ("<p class='quote'><b>From the method:</b> “The VIX, RSI, and AAII sentiment framework is a tool for deploying a pool of cash you already have more opportunistically. "
@@ -705,6 +761,12 @@ def build(D):
 
     t_pts = timing_points(idx, "major funds")
     t_pts.append(f"The combined AAII and VIX reading is Tier {T} ({C(TIER_TONE[T], TIERS[T][0])}): AAII bearish is {bear_s} and the VIX is {V['cur']:.1f}.")
+    if U:
+        chg = (f", {'up' if U['rate'] > U['prev'] else 'down'} {fv(U['rate'] - U['prev'], 1, ' points')} from the month before" if U["prev"] is not None and round(U["rate"] - U["prev"], 1)
+               else ", unchanged from the month before" if U["prev"] is not None else "")
+        t_pts.append(f"Unemployment was {U['rate']:.1f}% in {month_name(U['month'])}{chg}, {U['rate'] - U['low']:.1f} points above its 12-month low, "
+                     f"so the unemployment trend reads {C(U['tone'], U['label'])}"
+                     + (f" ({U['n']} {'month' if U['n'] == 1 else 'months'} in a row)." if U["n"] else "."))
     s_pts = timing_points(sec, "sector funds")
     # Major funds and sectors on one page (owner, 2026-11-15).
     S["timing"] = (
@@ -1146,7 +1208,9 @@ def build(D):
     TW = [("Returns", bullets(semis(*tw_idx))),
           ("Sentiment", bullets([tw_aaii[0], tw_aaii[1], tw_mood[0], tw_mood[1]])),
           ("VIX", bullets([tw_vix[0]] + semis(tw_vix[1]))),
-          ("Signals", bullets([tw_timing[0] + " " + tw_sectiming[0], "Major funds: " + tw_timing[1], "Sectors: " + tw_sectiming[1]])),
+          ("Signals", bullets([tw_timing[0] + " " + tw_sectiming[0]]
+                              + ([f"Unemployment trend: {B(C(U['tone'], U['label']))} ({U['rate']:.1f}% in {month_name(U['month'])}, {U['rate'] - U['low']:.1f} points above its 12-month low)"] if U else [])
+                              + ["Major funds: " + tw_timing[1], "Sectors: " + tw_sectiming[1]])),
           ("Rates", bullets(([f"{B(C('k-r3', 'GDP shrank ' + ('two' if len(run) == 2 else str(len(run))) + ' quarters in a row'))}: real GDP growth was "
                               + " and ".join(f"{C('down', sg(v_, 1, '%'))} in {qlab(d_)}" for d_, v_ in run) + "."] if len(run) >= 2 else [])
                              + semis(*tw_yld))),
@@ -1311,9 +1375,11 @@ def archive_page(demo=None):
     # the fix kept a rate for October 2026 against September 2025 (BLS published
     # no October 2025 CPI); the table shows the latest month with a rate instead.
     newest_data = max((p for p in (HERE / "data").glob("*.json") if re.fullmatch(r"\d{4}-\d{2}-\d{2}", p.stem)), default=None)
-    CPI_SERIES = []
+    CPI_SERIES, NEWEST_UNRATE = [], []
     if newest_data:
-        CPI_SERIES = [(m, v) for m, v in (json.loads(newest_data.read_text(encoding="utf-8")).get("inflation_10y") or {}).get("cpi", []) if v is not None]
+        nd = json.loads(newest_data.read_text(encoding="utf-8"))
+        CPI_SERIES = [(m, v) for m, v in (nd.get("inflation_10y") or {}).get("cpi", []) if v is not None]
+        NEWEST_UNRATE = nd.get("unrate") or []
 
     def ret(t):
         return lambda D, by: pv(by[t]["ch"]["w"]) if t in by else None
@@ -1343,11 +1409,30 @@ def archive_page(demo=None):
         (_, prev), (_, last) = known[-2], known[-1]
         return C(cl(-round(last - prev, 1)), f"{last:.1f}%")
 
+    def unemp(D, by):
+        # The unemployment rate in its trend step's color (roadmap item 26).
+        # Weeks fetched before 2.54.0 have no history of their own, so they use
+        # the newest week's, cut at the months BLS had released by that Friday
+        # (each month comes out on the first Friday of the next).
+        h = D.get("unrate")
+        if not h:
+            fri = dt.date.fromisoformat(D["friday"])
+
+            def out_by(m):
+                y, mo = int(m[:4]), int(m[5:7])
+                nxt = dt.date(y + mo // 12, mo % 12 + 1, 1)
+                return nxt + dt.timedelta(days=(4 - nxt.weekday()) % 7) <= fri
+            h = [x for x in NEWEST_UNRATE if out_by(x[0])]
+        if not [v for _, v in h if v is not None]:
+            return None
+        u = unemp_trend(h)
+        return C(u["tone"], f"{u['rate']:.1f}%")
+
     # (header, value), in the owner's order (2026-11-30). The yields are the
     # three the inversion alert compares (2, 10 and 30-year).
     COLS = [("SPY", ret("SPY")), ("QQQ", ret("QQQ")), ("VXUS", ret("VXUS")), ("VIX", vix),
             ("2Y", yld("DGS2")), ("10Y", yld("DGS10", "^TNX")), ("30Y", yld("DGS30", "^TYX")), ("Fed Funds", yld("DFF")),
-            ("CPI", cpi), ("30Y Mortgage", yld("MORTGAGE30US")),
+            ("CPI", cpi), ("Unemployment", unemp), ("30Y Mortgage", yld("MORTGAGE30US")),
             ("Oil", ret("CL=F")), ("Gold", ret("GC=F")), ("USD", ret("DX-Y.NYB")), ("BTC", ret("BTC-USD"))]
     rows = []
     for n, w in enumerate(weeks):
@@ -1421,6 +1506,13 @@ def sitemap_add(friday):
 
 def main(friday, demo=None):
     D = json.loads((HERE / "data" / f"{friday}.json").read_text(encoding="utf-8"))
+    if os.environ.get("WEEKLY_MOCK_UNEMP"):
+        # Demo only: a made-up rise in unemployment over the last six months,
+        # to preview the Rising steps (roadmap item 26). Never used live.
+        assert demo, "the mock unemployment rise is for demos only"
+        known = [i for i, (m, v) in enumerate(D["unrate"]) if v is not None]
+        for i, v in zip(known[-6:], (4.0, 4.1, 4.3, 4.4, 4.4, 4.5)):
+            D["unrate"][i][1] = v
     if os.environ.get("WEEKLY_MOCK_INVERT"):
         # Demo only (demo.py --mock-invert): a made-up inversion to preview the
         # callout. Never used for the live page.

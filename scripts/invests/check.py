@@ -54,6 +54,9 @@ PUNCT_DASH = re.compile(r"\u2014|&mdash;")
 # range and 10-day RSI, which the intro now names.
 REMOVED = {"azqato.github.io-invests.json": {108, 109, 130, 131, 90, 91, 92, 93},
            "stocks-index.json": {53, 55, 56, 57, 62, 63},
+           # The signals table names eleven metrics since the unemployment
+           # trend was added (roadmap item 26, 2026-12-07): item 212 said ten.
+           "stocks-indices.json": {212},
            "stocks-metrics.json": {58, 60, 62, 63, 64, 66, 67, 68, 70,
                                    96, 98, 100, 101, 103, 105},
            # The tier, points and fund-list rewrites of 2026-10-12 (2.20.0 to
