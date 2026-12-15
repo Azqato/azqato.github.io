@@ -5,6 +5,27 @@ Format: `[version] - YYYY-MM-DD`
 
 ---
 
+## [2.55.0] - 2026-12-15
+
+### Added
+- **Weekly Investing Report for Friday, December 11, 2026** at `/invests/weekly/` and its own address,
+`/invests/weekly/20261211/`. The December 4 report keeps its address, unchanged. Past Weekly Reports lists five
+weeks, the newest headed "Fed hikes; five funds enter corrections".
+- AAII reading for the survey week ending December 9: 41.5% bullish, 22.6% neutral, 35.8% bearish
+(`data/aaii.json`).
+- Executive Summary (`data/summary/2026-12-11.json`) and headline (`data/headlines.json`). The summary calls out:
+  - SPY's -3.1% week, its worst since November 20, leaving it 9.5% below its high (the Dow 9.7%).
+  - The Russell 2000, international stocks, world stocks, industrials and utilities entering corrections;
+  communication services leaving its own; utilities' -5.9% week, their worst since September 2023.
+  - The Fed's second rate hike of 2026 (Fed funds 3.89% to 4.14%, a 4.00% to 4.25% target), while the 10-year fell
+  -13 bps and the 10-year minus 2-year gap narrowed to 0.14 points, the narrowest since December 2024.
+  - November CPI at 3.7%, the first reading since September.
+  - Copper entering a bear market and the dollar within 0.2% of its past-year high.
+
+### Notes
+- Every source is dated Friday, December 11, Treasury yields included; mortgage rates are Thursday's weekly survey,
+as usual. No generator changes were needed.
+
 ## [2.54.0] - 2026-12-07
 
 ### Added
