@@ -5,6 +5,29 @@ Format: `[version] - YYYY-MM-DD`
 
 ---
 
+## [2.57.0] - 2026-12-18
+
+### Added
+- **New prompt: Organize Files** (owner's request, designed together in a brainstorm; `codes/prompts/md/organize-files.md`,
+listed under Documentation after Project Defaults). It sorts every file in a project into clear, standard folders,
+root first, then the whole project. It only organizes: it never deletes, retires, archives or renames a file, and
+changes contents only to update a reference to a file it moved.
+  - A read-only inventory first: one row per file (what it does, what reads it, found by script, its group and
+  proposed home), with files that look unused flagged for the owner to decide about separately.
+  - Folder standards in three tiers: framework and platform folders win (`app/`, `public/`, `src/routes/`,
+  `.github/` and others, with a table for 17 frameworks), then the project's existing folders, then a general list:
+  `docs/`, `scripts/`, `src/`, `data/`, `tests/`, `examples/`, `vendor/`, `server/`, `infra/`, and `assets/` with
+  `css/`, `js/`, `img/`, `icons/`, `fonts/`, `audio/`, `video/` and `downloads/`. A folder is created only when a file
+  fits it, and a single file gets its full home right away.
+  - Root-only files (README, licence, CLAUDE.md, ignore files, manifests and lockfiles, tool configs, host and
+  crawler files, and pages served from the root) are never moved or suggested for a move.
+  - The plan is shown area by area, each waiting for the owner's OK. Moving a served page and renaming an existing
+  folder are never done in the run, only written up as roadmap items, with a page move pointing to URL Structure.
+  - Moves use `git mv` where there is git, with every reference updated in the same step, then the project's own
+  build, tests and page loads, and a scripted final check. The folder layout goes into the docs, plus a patch-notes
+  entry; nothing is committed.
+- The Codes Contents sidebar on every Codes page lists the new prompt.
+
 ## [2.56.0] - 2026-12-18
 
 ### Changed
