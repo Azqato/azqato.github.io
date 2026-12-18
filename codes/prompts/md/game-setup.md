@@ -51,6 +51,7 @@ Phase 2: Scaffold
   src/ui/ (HTML overlay: menus, HUD)
   public/assets/ (models, textures, sounds)
 - ESLint and Prettier with default configs. A .gitignore for node_modules and dist.
+- Version control: if the project is not already under git (git rev-parse --is-inside-work-tree), and its docs record no deferral (a line reading "Version control: deferred by the owner on" followed by a date, normally under Repository Hygiene in docs/PRD.md), run git init -b main. Make no commit and add no remote; the first commit is mine. If I say I do not want version control yet, remove the new repository, record that line with today's date, and leave git out from then on.
 
 Phase 3: Engine core
 - Renderer: created once, antialiasing on, pixel ratio capped at Math.min(devicePixelRatio, 2), sized with a ResizeObserver on the canvas container (update the camera aspect and projection). Choose tone mapping deliberately (ACES Filmic, AgX, or Neutral) and set the colorSpace of color textures to SRGBColorSpace. If neither WebGPU nor WebGL is available, show a clear message instead of a blank page.

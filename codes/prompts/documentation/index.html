@@ -480,8 +480,17 @@ forbidden.
 Commit message style and branching pattern are not covered here. They belong to
 Conventions, which reads them from the history rather than from a rule, because two
 sections governing one topic is how a document starts contradicting itself.
-Default: the repository carries an ignore file and a `.gitattributes`, commits its
-lockfile, keeps every secret out of history, and names its default branch `main`.
+Default: the project is under version control, and the repository carries an ignore
+file and a `.gitattributes`, commits its lockfile, keeps every secret out of history,
+and names its default branch `main`.
+- The project is under git, unless the owner has deferred it. Where it is not and no
+  deferral is recorded, the Project Defaults prompt
+  (https://azqato.com/codes/prompts/project-defaults/) sets it up, never this audit,
+  which reports the gap and recommends that prompt. The owner may defer version
+  control. Record that under this heading in exactly this form, `Version control:
+  deferred by the owner on YYYY-MM-DD.`, so every later prompt finds it and leaves the
+  project without git until the owner removes the line. A recorded deferral is a
+  decision, not a gap: do not report it as one or recommend git again.
 - Secrets are never committed, and this is the one item on the list whose cost is not
   recoverable. An ignore rule keeps them out before they exist: ignore the whole
   environment file family and re-include the example with a negation, `.env*` followed
@@ -540,6 +549,8 @@ lockfile, keeps every secret out of history, and names its default branch `main`
   be read from a file in the tree.
 - Record the checks that decide whether the repository complies. These checks read and
   report; they do not rewrite, and they never run a command that changes state.
+    - The project is under version control, or the PRD records a deferral in the
+      form above. Where neither holds, report it and recommend Project Defaults.
     - An ignore file exists, or the PRD says why the project needs none.
     - No tracked file matches a pattern the ignore file claims to exclude. Report each
       one, since this is the case where the rules look right and do nothing.

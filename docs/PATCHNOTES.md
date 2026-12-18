@@ -5,6 +5,26 @@ Format: `[version] - YYYY-MM-DD`
 
 ---
 
+## [2.56.0] - 2026-12-18
+
+### Changed
+- **Prompts set up git where a project has none** (owner's request), unless the owner has deferred version control.
+A deferral is one line under Repository Hygiene in the project's `docs/PRD.md`, in exactly this form:
+`Version control: deferred by the owner on YYYY-MM-DD.` Every prompt that reads it leaves the project without git
+until the owner removes the line.
+  - **Project Defaults**: step 1 checks for a repository (`git rev-parse --is-inside-work-tree`, read-only) and for a
+  recorded deferral. A new step 3, Set up version control, runs `git init -b main` and, where the project has no
+  ignore file, creates a `.gitignore` with the secrets rule (`.env*`, `!.env.example`) and one entry for each thing
+  the project visibly generates. It makes no commit, adds no remote and pushes nothing, so the first commit stays the
+  owner's. It records the result under Repository Hygiene. The script check now covers it, the report gains a
+  Version control line, and the Questions offer to remove the new, empty repository and record a deferral instead.
+  The later steps are renumbered (standing rules 4, root files 5).
+  - **Documentation**: the Repository Hygiene default now includes being under version control. It defines the
+  deferral line and adds a compliance check. The audit itself still changes nothing: it reports a missing repository
+  and recommends Project Defaults, and treats a recorded deferral as a decision, not a gap.
+  - **Game Setup**: Phase 2 (Scaffold) runs `git init -b main` on the same terms, with no commit and no remote.
+  - **Website Setup**: the description notes that its first step, Project Defaults, now sets up git.
+
 ## [2.55.0] - 2026-12-15
 
 ### Added
