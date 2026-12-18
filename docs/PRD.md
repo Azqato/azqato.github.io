@@ -1405,7 +1405,7 @@ The proxies available, in descending order of usefulness:
 
 ## Roadmap at a glance
 
-**Status refreshed 2026-10-08:** open items are 1 (the owner's read-through) and 22; Later holds 15d, 16 and 17. **Added 2026-11-13:** item 23, the Weekly Investing Report. **Added 2026-11-15:** item 24, alternative and geopolitical indicators for that report. Item 25, automating the weekly update. **Added 2026-12-07:** item 26, an unemployment trend signal for the investing signals and the Weekly Investing Report; **built the same day (2.54.0)**. Items 27 to 31, five more candidate signals, sit under Undecided (far future), below Later.
+**Status refreshed 2026-10-08:** open items are 1 (the owner's read-through) and 22; Later holds 15d, 16 and 17. **Added 2026-11-13:** item 23, the Weekly Investing Report. **Added 2026-11-15:** item 24, alternative and geopolitical indicators for that report. Item 25, automating the weekly update. **Added 2026-12-07:** item 26, an unemployment trend signal for the investing signals and the Weekly Investing Report; **built the same day (2.54.0)**. Items 27 to 31, five more candidate signals, sit under Undecided (far future), below Later. **Added 2026-12-18:** item 32 under Later, splitting the sections back into their own repos with this repo as the hub (plan only, in `docs/SPLIT-REPOS.md`).
 
 Organized 2026-10-02 at the owner's request: every open item from both halves of the site in one place, in a suggested order. Each item's detail stays where it was written: Part 1 below, or Part 2, Invests: Roadmap (P numbers). Nothing here is scheduled until the owner says so.
 
@@ -1470,6 +1470,7 @@ Organized 2026-10-02 at the owner's request: every open item from both halves of
 | 20 | Extract `music.html`'s script to `viz.js` | Not scheduled, below. **Done 2.13.9:** `music/viz.js` |
 | 15d | Smoke-test script, `scripts/smoke.py`, run locally (moved from the build pass by the owner, 2026-10-02) | The next build pass, below |
 | 21 | A brand per section and an emoji per page (favicon and title icon), the lion for the home page and any page without its own (owner's decision, 2026-10-02) | **Done 2.13.1** (emoji favicons) |
+| 32 | Split each section (Invests, Codes, Music, and any later one) into its own repo again, as before item 22, so each can be separated easily. This repo becomes the hub, the display layer, that shows the sections' pages and links them together, so that azqato.com and azqato.github.io look and behave exactly as they do now (owner's request, 2026-12-18: "don't code anything, just brainstorm and document roadmap plan") | `docs/SPLIT-REPOS.md` (four ways to assemble the site, git submodules recommended; phases, checks, risks, 7 questions for the owner). **Plan only, not scheduled** |
 
 **Undecided (far future)**
 
