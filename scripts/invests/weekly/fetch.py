@@ -23,7 +23,7 @@ intraday 52-week high and low.
 The 2-year Treasury (2YY=F) is left out because Yahoo returned stale values.
 Needs: pip install yfinance pandas
 """
-import csv, datetime as dt, io, json, pathlib, sys, urllib.request
+import csv, datetime as dt, io, json, os, pathlib, sys, urllib.parse, urllib.request
 import pandas as pd
 import yfinance as yf
 
@@ -33,7 +33,7 @@ SP500 = ROOT.parent / "Stocks" / "data" / "sp500.json"
 AAII_PUBLIC = HERE / "data" / "aaii.json"
 # FRED series for the yields taken from Yahoo, for a same-day inversion test.
 AAII_PRIVATE = HERE / "private" / "aaii-history.csv"
-FRED_HY = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAMLH0A0HYM2"
+FRED_HY = "BAMLH0A0HYM2"
 NYFED_EFFR = "https://markets.newyorkfed.org/api/rates/unsecured/effr/last/10.json"
 
 # (ticker, label, group). idx = Major indices, sec = sector funds, yld = Bond
@@ -175,15 +175,34 @@ def treasury(kind):
     return _cache[kind]
 
 
+def fred_series(series):
+    """One FRED series as a date-indexed float Series, all its history.
+    With FRED_API_KEY set (a free key, kept in the environment and never in the
+    repo), from FRED's official API; otherwise from the graph CSV. Added 2.58.0:
+    on 2026-12-18 fred.stlouisfed.org began refusing this machine (403 or no
+    answer) while it served everyone else, and api.stlouisfed.org still
+    answered."""
+    key = os.environ.get("FRED_API_KEY")
+    if key:
+        q = urllib.parse.urlencode({"series_id": series, "api_key": key, "file_type": "json"})
+        req = urllib.request.Request(f"https://api.stlouisfed.org/fred/series/observations?{q}",
+                                     headers={"User-Agent": "Mozilla/5.0"})
+        obs = json.loads(urllib.request.urlopen(req, timeout=60).read().decode())["observations"]
+        pairs = [(o["date"], o["value"]) for o in obs]
+    else:
+        req = urllib.request.Request(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}",
+                                     headers={"User-Agent": "Mozilla/5.0"})
+        pairs = list(csv.reader(io.StringIO(urllib.request.urlopen(req, timeout=60).read().decode())))[1:]
+    return pd.Series({pd.Timestamp(d): float(v) for d, v in pairs if v not in ("", ".")}).sort_index()
+
+
 def fred(series):
     """A FRED series from its free CSV, as a date-indexed float Series. For a
     Treasury or TIPS yield, days the Treasury has published since FRED's last
     reading are added from the Treasury's CSV."""
     if series in _cache:
         return _cache[series]
-    raw = urllib.request.urlopen(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}", timeout=30).read().decode()
-    rows = list(csv.reader(io.StringIO(raw)))[1:]
-    h = pd.Series({pd.Timestamp(d): float(v) for d, v in rows if v not in ("", ".")}).sort_index()
+    h = fred_series(series)
     _own[series] = h.index[-1]
     col = TREASURY_COL.get(series) or TREASURY_REAL.get(series)
     if series == "DFF":
@@ -417,10 +436,13 @@ def prices(fri):
             h = k / closes(src, "11y", adjust=False)
         else:
             h = closes(t, "11y" if fund or other or g == "yld" else "2y", adjust=fund)
-        # Crypto trades every day: the latest price when fetched on the Friday
-        # or the day after, otherwise Friday's close, so a report fetched later
-        # still shows its own week (owner, 2026-11-20: everything at Friday).
-        live = t in CRYPTO and (pd.Timestamp(dt.date.today()) - fri).days <= 1
+        # Crypto trades every day: the latest price only while it is still the
+        # Friday in UTC, the time zone of Yahoo's daily crypto candles; once
+        # Friday's candle has closed, its close, so a report fetched later still
+        # shows its own week (owner, 2026-11-20: everything at Friday). Until
+        # 2.58.0 the live price ran through the day after, which after UTC
+        # midnight gave a Saturday price.
+        live = t in CRYPTO and dt.datetime.now(dt.timezone.utc).date() <= fri.date()
         cur = h if live else upto(h, fri)
         last = float(cur.iloc[-1])
         r = dict(t=t, n=n, g=g, last=last, wk=at(h, prev), ye=at(h, ye), d=str(cur.index[-1].date()))
@@ -502,9 +524,7 @@ def mood(fri):
     b0, _ = breadth(prev)
     M["breadth"] = [b1, b0, n1]
     # Junk bond demand: ICE BofA US High Yield option-adjusted spread, with its 1-year average.
-    raw = urllib.request.urlopen(FRED_HY, timeout=30).read().decode()
-    rows = list(csv.reader(io.StringIO(raw)))[1:]
-    hy = pd.Series({pd.Timestamp(d): float(v) for d, v in rows if v not in ("", ".")}).sort_index()
+    hy = fred_series(FRED_HY)
     avg = float(hy[hy.index > hy.index[-1] - pd.Timedelta(days=365)].mean())
     M["junk"] = [at(hy, fri), at(hy, prev), avg, str(upto(hy, fri).index[-1].date())]
     return M

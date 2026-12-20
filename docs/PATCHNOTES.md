@@ -5,6 +5,45 @@ Format: `[version] - YYYY-MM-DD`
 
 ---
 
+## [2.58.0] - 2026-12-19
+
+### Added
+- **Weekly Investing Report for Friday, December 18, 2026** at `/invests/weekly/` and its own address,
+`/invests/weekly/20261218/`. The December 11 report keeps its address, unchanged. Past Weekly Reports lists six
+weeks, the newest headed "Tech exits bear market; QQQ jumps 5.8%".
+- AAII reading for the survey week ending December 16: 39.2% bullish, 20.6% neutral, 40.2% bearish
+(`data/aaii.json`).
+- Executive Summary (`data/summary/2026-12-18.json`) and headline. The summary calls out:
+  - SPY's +3.5% and QQQ's +5.8% weeks, both their best since November 27, with all 12 major funds up.
+  - Technology's +7.8% week, its best since May, leaving its bear market (still a correction, 16.7% below its high).
+  - World stocks and utilities (9.97% below their high) leaving their corrections, and copper its bear market.
+  - The euro at its past-year low against the dollar, the dollar within 0.3% of its past-year high.
+  - Bearish readings topping bullish ones again after two weeks below, and the VIX's -5.9 point drop, its biggest
+  since November 27.
+- Data dates: every price and Treasury yield is Friday's; the Fed funds rate (4.14%, unchanged) and the high-yield
+spread are Thursday's, which FRED and the New York Fed post on the next business day; mortgage rates are Thursday's
+weekly survey, as usual.
+
+### Changed
+- **Status without the % column** (owner's request). The Returns, Sectors and Other Markets tables show only the
+Status word. The figure that decides it (distance from the 52-week high or low, or the 200-day gap) is still worked
+out and rounded to one decimal, so no label changes. The source notes and the Explain popup no longer mention the
+column. Past reports keep it as published.
+- **The AAII chart names each month once** (owner's request): "Oct 28, Nov 4, 11, 18, 25, Dec 2, 9, 16" instead of
+the month on every label. This applies to any line chart using the default date labels.
+- **FRED through its official API.** On 2026-12-18 fred.stlouisfed.org began refusing the owner's machine (HTTP
+403 or no answer) while it served everyone else (checked from outside), and api.stlouisfed.org still answered.
+`fetch.py` gains `fred_series()`: with the environment variable `FRED_API_KEY` set (the owner's free key, kept as a
+Windows user variable and never in the repo) it reads every FRED series, the high-yield spread included, from the
+API; without it, from the graph CSV as before.
+
+### Fixed
+- **Crypto price after midnight UTC.** A fetch on the Friday evening in the Americas, after midnight UTC, took
+Saturday's live price. The live price is now used only while it is still the Friday in UTC; after that, Friday's
+daily close.
+- **One-week streak wording.** "Bearish has topped bullish for 1 week in a row" now reads "Bearish topped bullish
+this week" (and the longer form on the Sentiment page likewise).
+
 ## [2.57.0] - 2026-12-18
 
 ### Added

@@ -281,16 +281,16 @@ def ret_status(v, rng=None):
     page): Rising more than 5% above, Falling more than 5% below, otherwise
     Steady. The 5% band: a 10-year test showed the method's 2% almost never reads
     Steady for crypto and natural gas."""
-    # The figure that decided it follows in brackets, in its own "%" column
-    # (owner, 2026-11-20):
-    # "Bear (-29.6%)" from the high, "Bull (+24.1%)" from the low, and the
-    # 200-day gap for Rising, Steady and Falling.
-    # The % cell is left-aligned next to the word (class pc) so the pair reads
-    # as one, "Bear (-26.0%)", however wide the table is.
+    # Only the word is shown (owner, 2026-12-18: "just have Status instead of
+    # Status %"). The figure that decides it is still worked out here: the
+    # distance from the 52-week high for Bear and Correction, from the low for
+    # Bull, and the 200-day gap otherwise. From 2026-11-20 to 2.58.0 it was
+    # shown in brackets in its own % column.
     def td(c, word, n):
-        return f"<td class='{c} st'>{word}</td><td class='{c} pc'>({sg(n, 1, '%')})</td>"
-    # Decide on the figure as shown, to one decimal, so the label always agrees
-    # with the bracket: -19.96% shows as (-20.0%) and so reads Bear (owner, 2026-11-20).
+        return f"<td class='{c} st'>{word}</td>"
+    # Decide on the figure rounded to one decimal, as when it was shown, so a
+    # label never changes from that rule: -19.96% rounds to -20.0% and reads
+    # Bear (owner, 2026-11-20).
     if rng:
         rng = {k: round(x, 1) for k, x in rng.items()}
     if v is not None:
@@ -303,7 +303,7 @@ def ret_status(v, rng=None):
         if rng["lo"] >= 20:
             return td("k-g3", "Bull", rng["lo"])
     if v is None:
-        return "<td class='mut st'>n/a</td><td class='pc'></td>"
+        return "<td class='mut st'>n/a</td>"
     return td("k-g1", "Rising", v) if v > 5 else td("k-r1", "Falling", v) if v < -5 else td("", "Steady", v)
 
 
@@ -315,7 +315,7 @@ def returns_table(sections, named=False):
     h = ""
     for i, (title, rows) in enumerate(sections):
         h += (f"<tr{'' if i == 0 else chr(32) + 'class=' + chr(39) + 'tsub' + chr(39)}><th>{title}</th>"
-              + ("<th>Price</th>" if named else "") + "".join(f"<th>{s[1]}</th>" for s in SPANS) + "<th class='st'>Status</th><th class='pc'>%</th></tr>") + returns_rows(rows, named)
+              + ("<th>Price</th>" if named else "") + "".join(f"<th>{s[1]}</th>" for s in SPANS) + "<th class='st'>Status</th></tr>") + returns_rows(rows, named)
     return f"<div class='card wrap'><table class='tt'>{h}</table></div>"
 
 
@@ -411,8 +411,17 @@ def line_chart(series, ymin, ymax, guides, w=640, h=170, labels=None, tick=None,
         # Labeled at the line's right end (owner, 2026-11-15).
         out += f"<text x='{w - pr + 5}' y='{y + 4:.1f}' text-anchor='start' font-weight='600'>{E(text)}</text>"
     step = max(1, (len(pts) - 1) // 5) if len(pts) > 8 else 1
+    # Default day labels name each month once, at its first label: "Oct 28,
+    # Nov 4, 11, 18, 25, Dec 2, 9, 16" (owner, 2026-12-18).
+    prev_month = None
     for i in (ticks if ticks is not None else range(0, len(pts), step)):
-        out += f"<text x='{X(i):.1f}' y='{h - 4}' text-anchor='middle'>{E((tick or day)(pts[i][0]))}</text>"
+        if tick:
+            text = tick(pts[i][0])
+        else:
+            d = dt.date.fromisoformat(pts[i][0][:10])
+            text = day(pts[i][0]) if (d.year, d.month) != prev_month else str(d.day)
+            prev_month = (d.year, d.month)
+        out += f"<text x='{X(i):.1f}' y='{h - 4}' text-anchor='middle'>{E(text)}</text>"
     return f"<div class='chart'>{out}</svg></div>"
 
 
@@ -593,7 +602,9 @@ def build(D):
                      + (f" and {'rose' if dk >= 0 else 'fell'} {fv(dk)} over {A['span']} weeks." if dk is not None else "."))
     a_pts.append(f"The bull-bear spread of {sg(spread)} is {abs(spread - avg['spread']):.1f} points {'below' if spread < avg['spread'] else 'above'} its long-run average of {sg(avg['spread'])}.")
     # A count of zero reads as a sentence of its own (sense check, 2026-12-04).
-    a_pts.append((f"Bearish readings have topped bullish ones for {atleast(bb_exact)}{plural(bb, 'week')} in a row"
+    # One week reads "this week", not "for 1 week in a row" (sense check, 2026-12-18).
+    a_pts.append((("Bearish readings topped bullish ones this week" if bb == 1 and bb_exact else
+                   f"Bearish readings have topped bullish ones for {atleast(bb_exact)}{plural(bb, 'week')} in a row")
                   + (f", and this is {'the first week' if b50 == 1 else f'week {b50}'} above 50%." if b50 else "."))
                  if bb else "Bullish readings are at or above bearish ones this week.")
     if cur["bear"] > hi["bear"][0]:
@@ -787,7 +798,7 @@ def build(D):
         + idx_lead
         + "<p class='key webonly'>Sectors are the 11 Select Sector SPDR funds, which together make up the S&amp;P 500, sorted by this week's change. "
         "<button class='btn explain' type='button' data-x='sectors'>Explain sectors</button></p>"
-        + "<div class='src webonly'>Total return: price change plus dividends reinvested, to this Friday's close.<span> Status, the first that applies, with the figure that decided it in the % column: Bear (red) 20% or more below the 52-week closing high; Correction (red) 10% or more below it; Bull (green) 20% or more above the 52-week closing low; otherwise the price against its 200-day average: Rising (green) more than 5% above, Falling (red) more than 5% below, otherwise Steady.</span></div>"
+        + "<div class='src webonly'>Total return: price change plus dividends reinvested, to this Friday's close.<span> Status, the first that applies: Bear (red) 20% or more below the 52-week closing high; Correction (red) 10% or more below it; Bull (green) 20% or more above the 52-week closing low; otherwise the price against its 200-day average: Rising (green) more than 5% above, Falling (red) more than 5% below, otherwise Steady.</span></div>"
         + "</section>")
 
     # ===== 7. Market mood
@@ -1076,7 +1087,7 @@ def build(D):
         + ("crypto to Friday's daily close (midnight UTC). " if all(r["d"] == D["friday"] for r in CRY) else "crypto to the latest price at fetch time. ")
         + "Each currency is its own index: the PHLX currency indexes for the euro, yen, pound, Canadian dollar and Swiss franc, and the yuan and won built the same way from Yahoo's exchange rates; "
         "each is the currency's value in US cents (the yen and won per 100), so a rise means that currency got stronger."
-        "<span> Status, the first that applies, with the figure that decided it in the % column: Bear (red) 20% or more below the 52-week closing high; Correction (red) 10% or more below it; Bull (green) 20% or more above the 52-week closing low; otherwise the price against its 200-day average: Rising (green) more than 5% above, Falling (red) more than 5% below, otherwise Steady.</span></div>"
+        "<span> Status, the first that applies: Bear (red) 20% or more below the 52-week closing high; Correction (red) 10% or more below it; Bull (green) 20% or more above the 52-week closing low; otherwise the price against its 200-day average: Rising (green) more than 5% above, Falling (red) more than 5% below, otherwise Steady.</span></div>"
         + "</section>")
 
     # ===== 1. This week (owner, 2026-11-15): two bullets per page of the report,
@@ -1134,7 +1145,8 @@ def build(D):
     # AAII
     tw_aaii = (f"Bearish sentiment is {bear_s}, in the {B(zn(az, AAII_BANDS))} zone ({arange})"
                + (f", {'up' if d1 >= 0 else 'down'} {B(fv(d1))} points from last week." if d1 is not None else "."),
-               (f"Bearish has topped bullish for {atleast(bb_exact)}{plural(bb, 'week')} in a row"
+               (("Bearish topped bullish this week" if bb == 1 and bb_exact else
+                 f"Bearish has topped bullish for {atleast(bb_exact)}{plural(bb, 'week')} in a row")
                 + (f", and this is {'the first week' if b50 == 1 else f'week {b50}'} above 50%" if b50 else "") if bb else "Bullish is at or above bearish this week")
                + f"; the bull-bear spread of {sg(spread)} is {abs(spread - avg['spread']):.1f} points {'below' if spread < avg['spread'] else 'above'} its long-run average ({sg(avg['spread'])}).")
     # VIX
