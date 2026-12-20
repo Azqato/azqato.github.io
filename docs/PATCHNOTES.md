@@ -5,6 +5,12 @@ Format: `[version] - YYYY-MM-DD`
 
 ---
 
+## [2.59.1] - 2026-12-19
+
+### Changed
+- **Weekly Investing Report, Signals page:** funds with 2 or 3 Strong signals are no longer shaded green (added in
+2.59.0). The owner found the colored Strong and Caution counts enough. The December 18 report is rebuilt.
+
 ## [2.59.0] - 2026-12-19
 
 ### Changed

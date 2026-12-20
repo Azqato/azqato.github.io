@@ -757,7 +757,7 @@ def build(D):
             t, s = r["tech"], r["sig"]
             # Two or three Strong signals of three are rare: the row is shaded
             # (owner, 2026-12-18).
-            h += (f"<tr{' class=' + chr(39) + 'hot' + chr(39) if s['strong'] >= 2 else ''}><td><b>{E(r['t'])}</b> <span class='fn'>{E(short(r))}</span></td>"
+            h += (f"<tr><td><b>{E(r['t'])}</b> <span class='fn'>{E(short(r))}</span></td>"
                   + cell(t["rsi"], s["rsi"], f"{t['rsi']:.0f}" if t["rsi"] is not None else "")
                   + cell(t["pos"], s["pos"], f"{t['pos']:.0f}%" if t["pos"] is not None else "")
                   + cell(t["ma200"], s["ma"], sg(t["ma200"], 1, "%") if t["ma200"] is not None else "")
