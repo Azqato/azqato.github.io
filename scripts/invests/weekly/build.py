@@ -61,10 +61,21 @@ RSI_BANDS = [(30, "Oversold", "strong"), (45.0001, "Pullback", "strong"), (60, "
              (70.0001, "Elevated", "neutral"), (999, "Overbought", "caution")]
 POS_BANDS = [(25, "Lower", "strong"), (75.0001, "Middle", "neutral"), (90, "Upper", "neutral"), (999, "High", "caution")]
 MA_BANDS = [(-2, "Below", "caution"), (2.0001, "Average", "neutral"), (999, "Above", "strong")]
-TIERS = {0: ("None", "Neither VIX above 25 nor AAII bearishness above 50%."),
-         1: ("Moderate", "Either VIX above 25, or AAII bearishness above 50%."),
+# The combined AAII and VIX reading (owner, 2026-12-18). Tiers 1 to 3 are the
+# method's "Combining AAII with VIX" tiers, the fear side. The rest are fills the
+# owner asked for, built from the method's own levels: Tier 0 when neither is
+# elevated or unusually calm; the calm side from the two readings the method marks
+# Caution ("Build cash. Defer new entries."), VIX below 15 and AAII bearishness
+# below 25%; and Mixed when one shows high fear and the other little. The method's
+# Tier 1 says "but not both simultaneously" and leaves both elevated short of
+# Tier 2 undefined; it reads as Tier 1, the next tier it has not reached.
+TIERS = {3: ("Maximum", "VIX above 45 and AAII bearishness above 60%."),
          2: ("Strong", "VIX above 35 and AAII bearishness above 55%."),
-         3: ("Maximum", "VIX above 45 and AAII bearishness above 60%.")}
+         1: ("Moderate", "VIX above 25 or AAII bearishness above 50%."),
+         0: ("None", "Neither elevated nor unusually calm."),
+         -1: ("Complacent", "VIX below 15 or AAII bearishness below 25%: one measure shows little fear."),
+         -2: ("Overconfident", "VIX below 15 and AAII bearishness below 25%: both measures show little fear."),
+         "mixed": ("Mixed", "The two disagree: one shows high fear (VIX above 25 or bearishness above 50%), the other little (VIX below 15 or bearishness below 25%).")}
 SIG = {"strong": "Strong", "neutral": "Neutral", "caution": "Caution"}
 
 
@@ -88,13 +99,38 @@ def aaii_band(bear):
 
 
 def tier(vix, bear):
+    """The combined reading's key in TIERS (see there)."""
+    fear_v, fear_a, calm_v, calm_a = vix > 25, bear > 50, vix < 15, bear < 25
+    if (fear_v and calm_a) or (fear_a and calm_v):
+        return "mixed"
     if vix > 45 and bear > 60:
         return 3
     if vix > 35 and bear > 55:
         return 2
-    if vix > 25 or bear > 50:
+    if fear_v or fear_a:
         return 1
+    if calm_v and calm_a:
+        return -2
+    if calm_v or calm_a:
+        return -1
     return 0
+
+
+def tier_name(T, tone=True):
+    """"Tier 1 (Moderate)" for the method's tiers and Tier 0, the word alone for
+    the calm side and Mixed, colored unless tone is False."""
+    word = C(TIER_TONE[T], TIERS[T][0]) if tone else TIERS[T][0]
+    return f"Tier {T} ({word})" if isinstance(T, int) and T >= 0 else word
+
+
+def tier_next(T):
+    """The tile's one line (owner, 2026-12-18: less text): the next step up the
+    scale, or what the reading means where there is none. The full rules are in
+    the Explain popup."""
+    return {0: "Next: Tier 1 above VIX 25 or 50% bearish.", 1: "Next: Tier 2 above VIX 35 and 55% bearish.",
+            2: "Next: Tier 3 above VIX 45 and 60% bearish.", 3: "The method's highest tier.",
+            -1: "Overconfident if both: VIX under 15, bearish under 25%.", -2: "Both readings unusually calm.",
+            "mixed": "One fearful, one calm: neither confirms."}[T]
 
 
 # Unemployment trend (roadmap item 26, owner, 2026-12-07), from a rule the
@@ -149,7 +185,10 @@ def fund_signals(r, vsig, asig):
     out = {"rsi": band(round(t["rsi"]), RSI_BANDS)[1:] if t["rsi"] is not None else None,
            "pos": band(round(t["pos"]), POS_BANDS)[1:] if t["pos"] is not None else None,
            "ma": band(round(t["ma200"], 1), MA_BANDS)[1:] if t["ma200"] is not None else None}
-    sigs = [vsig, asig] + [v[1] for v in out.values() if v]
+    # Only the fund's own three signals (owner, 2026-12-18): the VIX and AAII are
+    # the same for every fund and have their own tiles. Until 2.59.0 the count
+    # was out of 5 and included them.
+    sigs = [v[1] for v in out.values() if v]
     out["strong"] = sum(s == "strong" for s in sigs)
     out["caution"] = sum(s == "caution" for s in sigs)
     return out
@@ -349,7 +388,9 @@ FEAR_TEXT = ["k-g2", "mut", "k-r1", "k-r2", "k-r3"]
 LABEL_TONE = {"Oversold": "k-g3", "Pullback": "k-g1", "Neutral": "mut", "Elevated": "k-r1", "Overbought": "k-r3",
               "Lower": "k-g3", "Middle": "mut", "Upper": "k-r1", "High": "k-r3",
               "Above": "k-g2", "Average": "mut", "Below": "k-r2"}
-TIER_TONE = {0: "mut", 1: "k-g1", 2: "k-g2", 3: "k-g3"}
+# Fear tiers green (the method's entry signals), the calm side red (its Caution
+# levels), each step its own shade.
+TIER_TONE = {3: "k-g3", 2: "k-g2", 1: "k-g1", 0: "mut", -1: "k-r1", -2: "k-r2", "mixed": "mut"}
 
 
 def fear_class(label, bands):
@@ -714,40 +755,41 @@ def build(D):
         h = ""
         for r in fs:
             t, s = r["tech"], r["sig"]
-            h += (f"<tr><td><b>{E(r['t'])}</b> <span class='fn'>{E(short(r))}</span></td>"
+            # Two or three Strong signals of three are rare: the row is shaded
+            # (owner, 2026-12-18).
+            h += (f"<tr{' class=' + chr(39) + 'hot' + chr(39) if s['strong'] >= 2 else ''}><td><b>{E(r['t'])}</b> <span class='fn'>{E(short(r))}</span></td>"
                   + cell(t["rsi"], s["rsi"], f"{t['rsi']:.0f}" if t["rsi"] is not None else "")
                   + cell(t["pos"], s["pos"], f"{t['pos']:.0f}%" if t["pos"] is not None else "")
                   + cell(t["ma200"], s["ma"], sg(t["ma200"], 1, "%") if t["ma200"] is not None else "")
-                  + f"<td><b class='{'s-strong' if s['strong'] else 'mut'}'>{s['strong']} of 5</b></td>"
-                  + f"<td><span class='{'s-caution' if s['caution'] else 'mut'}'>{s['caution']}</span></td></tr>")
+                  + f"<td><b class='{'s-strong' if s['strong'] else 'mut'}'>{s['strong']} of 3</b></td>"
+                  + f"<td><b class='{'s-caution' if s['caution'] else 'mut'}'>{s['caution']} of 3</b></td></tr>")
         return h
 
     # Signal tiles (owner, 2026-11-20): the signal in bold, then in plain words
     # what the reading means to the method. Describes, never advises.
-    VIX_SAY = {"strong": "The VIX is above 35: fear is high enough that the method counts it as a Strong timing signal.",
-               "neutral": "The VIX is between 15 and 35, its normal range, so the method gives no signal either way.",
-               "caution": "The VIX is below 15: investors are calm enough that the method counts it as a Caution signal."}
-    AAII_SAY = {"strong": "More than 60% of investors are bearish: pessimism is high enough that the method counts it as a Strong timing signal.",
-                "neutral": "Bearish sentiment is between 25% and 60%, so the method gives no signal either way.",
-                "caution": "Fewer than 25% of investors are bearish: optimism is high enough that the method counts it as a Caution signal."}
+    # One short line each (owner, 2026-12-18: less text); the Explain popup has the rest.
+    VIX_SAY = {"strong": "Above 35.", "neutral": "Strong above 35, Caution below 15.", "caution": "Below 15."}
+    AAII_SAY = {"strong": "Above 60% bearish.", "neutral": "Strong above 60%, Caution below 25%.", "caution": "Below 25% bearish."}
     say = lambda sig, txt: f"<b class='s-{sig}'>{SIG[sig]} signal.</b> {txt[sig]}"
     if U:
         # The unemployment trend tile (roadmap item 26): describes the trend
         # and how the steps are read, never an action.
-        how = (f"Rising: months in a row {UNEMP_GAP:.1f}+ points above it."
-               if U["rule"] == "low" else "Rising: months in a row it went up.")
+        # Not one of the method's timing signals: an economic signal kept with
+        # them (owner, 2026-12-18, reworded), and on the Rates page too.
+        gap = U["rate"] - U["low"]
+        how = ((f"At its 12-month low" if round(gap, 1) == 0 else f"{gap:.1f} above its 12-month low")
+               + f"; Rising at {U['low'] + UNEMP_GAP:.1f}%." if U["rule"] == "low" else "Rising counts months it went up.")
         U_TILE = (f"<div><div class='k'>Unemployment trend</div><div class='v'>{U['rate']:.1f}% <span class='{U['tone']}'>{U['label']}</span></div>"
-                  f"<div class='d'>{month_name(U['month'])}: "
-                  f"{U['rate'] - U['low']:.1f} points above its 12-month low ({U['low']:.1f}%). {how}</div></div>")
+                  f"<div class='d'>{how}</div></div>")
     # The tiles wrap on a narrow screen (a fixed column count here would
     # override the phone layout and scroll sideways).
     market = ("<div class='mx' style='grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:0 0 14px'>"
               + f"<div><div class='k'>VIX</div><div class='v'>{V['cur']:.1f} <span class='s-{vsig}'>{vz}</span></div><div class='d'>{say(vsig, VIX_SAY)}</div></div>"
               + f"<div><div class='k'>AAII bearish</div><div class='v'>{cur['bear']:.1f}% <span class='s-{asig}'>{az}</span></div><div class='d'>{say(asig, AAII_SAY)}</div></div>"
-              + f"<div><div class='k'>Combined AAII and VIX</div><div class='v'>Tier {T} <span class='{TIER_TONE[T]}'>{TIERS[T][0]}</span></div><div class='d'>{E(TIERS[T][1])}</div></div>"
+              + f"<div><div class='k'>Combined AAII and VIX</div><div class='v'>{rich(tier_name(T))}</div><div class='d'>{E(tier_next(T))}</div></div>"
               + (U_TILE if U else "") + "</div>")
     key = ("<p class='key'>Labels follow the method's “What Strong Signals Look Like” table. Strong: RSI 45 or below, lower 25% of the 52-week range, more than 2% above the 200-day average. "
-           "Caution: RSI above 70, top 10% of the range, more than 2% below the 200-day average. Counts include the VIX and AAII. " + method_link("section-timing", "The timing signals") + "</p>")
+           "Caution: RSI above 70, top 10% of the range, more than 2% below the 200-day average. Strong and Caution count each fund's own three signals; the VIX and AAII, the same for every fund, are in the tiles above. " + method_link("section-timing", "The timing signals") + "</p>")
     dca = ("<p class='quote'><b>From the method:</b> “The VIX, RSI, and AAII sentiment framework is a tool for deploying a pool of cash you already have more opportunistically. "
            "It is not a reason to stop or delay your regular contributions.” " + method_link("dollar-cost-averaging", "Dollar-cost averaging") + "</p>")
 
@@ -767,23 +809,18 @@ def build(D):
         p.append(f"{cap_(num(high))} {'sits' if len(high) == 1 else 'sit'} in the top 10% of the 52-week range" + (f" ({lst(high)})" if high else "")
                  + f" and {num(lower)} in the lower 25%" + (f" ({lst(lower)})." if lower else "."))
         p.append(f"{cap_(num(above))} {'is' if len(above) == 1 else 'are'} more than 2% above the 200-day average and {num(below)} more than 2% below" + (f" ({lst(below)})." if below else "."))
-        p.append(f"Most Strong readings: {lst(tops)} ({C('up' if top else 'mut', f'{top} of 5')})." + (" No fund can reach 5 this week, because the VIX and AAII are both Neutral." if vsig != "strong" and asig != "strong" else ""))
+        p.append(f"Most Strong readings: {lst(tops)} ({C('up' if top else 'mut', f'{top} of 3')}).")
         return p
 
     t_pts = timing_points(idx, "major funds")
-    t_pts.append(f"The combined AAII and VIX reading is Tier {T} ({C(TIER_TONE[T], TIERS[T][0])}): AAII bearish is {bear_s} and the VIX is {V['cur']:.1f}.")
-    if U:
-        chg = (f", {'up' if U['rate'] > U['prev'] else 'down'} {fv(U['rate'] - U['prev'], 1, ' points')} from the month before" if U["prev"] is not None and round(U["rate"] - U["prev"], 1)
-               else ", unchanged from the month before" if U["prev"] is not None else "")
-        t_pts.append(f"Unemployment was {U['rate']:.1f}% in {month_name(U['month'])}{chg}, {U['rate'] - U['low']:.1f} points above its 12-month low, "
-                     f"so the unemployment trend reads {C(U['tone'], U['label'])}"
-                     + (f" ({U['n']} {'month' if U['n'] == 1 else 'months'} in a row)." if U["n"] else "."))
+    # The combined tier and the unemployment trend are on their tiles, not
+    # repeated here (owner, 2026-12-18).
     s_pts = timing_points(sec, "sector funds")
     # Major funds and sectors on one page (owner, 2026-11-15).
     S["timing"] = (
         "<section class='slide dense'>" + head("Signals", "timing")
-        + "<p class='lede'>The method's five timing signals for index funds: two market-wide (VIX and AAII) and three for each fund (RSI, 52-week range position, and price against the 200-day average). "
-        "For the 11 sector funds the method says to apply the VIX and RSI signals “more aggressively” because a single industry can fall further and for longer than the whole market.</p>"
+        + "<p class='lede'>The method's timing signals: two for the whole market, three for each fund. "
+        "Sector funds swing more, so the method reads them more aggressively.</p>"
         + market + timing_table([("Indices", idx), ("Sectors", sorted(sec, key=lambda r: (-r["sig"]["strong"], r["sig"]["caution"], r["t"])))])
         + key + dca + ana([rich(p) for p in t_pts] + [rich(p) for p in s_pts]) + "</section>")
 
@@ -931,6 +968,8 @@ def build(D):
         when = f"Q{(d.month - 1) // 3 + 1}" if r["q"] else f"{d:%b}"
         w = trend(r["bps"]["m1"])
         status = f"<td class='{'k-g1' if w == 'Rising' else 'k-r1' if w == 'Falling' else ''}'>{w}</td>" if up > 0 else stat(w)
+        if r["t"] == "UNRATE" and U:  # its Status is the unemployment trend (owner, 2026-12-18)
+            status = f"<td class='{U['tone']}'>{U['label']}</td>"
         return f"<tr><td><b>{E(r['n'])}</b> <span class='fn'>{when}</span></td><td><b>{r['last']:.2f}%</b></td>{cells}{status}</tr>"
 
     ycols = "".join(f"<th>{s[1]}</th>" for s in SPANS)
@@ -964,7 +1003,7 @@ def build(D):
                 "The yield curve rows are not colored: a gap is Steepening when it widened by 10 bps or more over the past month, Flattening when it narrowed by that much, otherwise Steady; "
                 "Real Fed Funds is Behind (red) below zero, when CPI inflation is above the Fed funds rate. "
                 "GDP Growth is real GDP's growth in its latest quarter at an annual pace; it is the other way round: a rise, and Rising, are green, a fall red. Its 1M column compares it with the quarter before. "
-                "Unemployment is the share of the labor force without a job and looking for one, monthly. Mortgage rates are Freddie Mac's weekly survey averages; credit card (accounts paying interest) and car loan rates are the Fed's quarterly survey of banks.</p>"
+                "Unemployment is the share of the labor force without a job and looking for one, monthly. Its Status is the unemployment trend from the Signals page: Stable, Rising 2+ months or Rising 4+ months, where Rising means 0.3 points or more above its 12-month low. Mortgage rates are Freddie Mac's weekly survey averages; credit card (accounts paying interest) and car loan rates are the Fed's quarterly survey of banks.</p>"
                 "<div class='src'>Treasury and TIPS yields are the U.S. Treasury's daily yield curves (home.treasury.gov) at this Friday's close, with their history from FRED; "
                 + ("the Fed funds rate from the Federal Reserve Bank of New York, which publishes it the next morning, a day before FRED; " if any(r["t"] == "DFF" and r.get("src") == "NY Fed" for r in rows) else "")
                 + "the other rates from FRED, including CPI and unemployment (Bureau of Labor Statistics, UNRATE) and PCE and GDP growth (Bureau of Economic Analysis, A191RL1Q225SBEA). "
@@ -1108,7 +1147,7 @@ def build(D):
     def strongest(fs, what):
         top = max(r["sig"]["strong"] for r in fs)
         tops = [r["t"] for r in fs if r["sig"]["strong"] == top]
-        return f"no {what} has more than {C('up' if top else 'mut', f'{top} of 5')} Strong signals" + (f" ({lst(tops)})" if len(tops) <= 3 else "")
+        return f"no {what} has more than {C('up' if top else 'mut', f'{top} of 3')} Strong signals" + (f" ({lst(tops)})" if len(tops) <= 3 else "")
 
     def pulls(fs):
         pb = [r["t"] for r in fs if r["sig"]["rsi"] and r["sig"]["rsi"][1] == "strong"]
@@ -1158,7 +1197,7 @@ def build(D):
               + (f"at {V['cur']:.2f}, " if vdp == 2 else "")
               + f"{'above' if ratio >= 1 else 'below'} the 3-month VIX ({v3:.{vdp}f}), {'the reverse of the usual order' if ratio >= 1 else 'the usual order'}.")
     # Timing signals
-    tw_timing = (f"AAII and VIX combined: {B(f'Tier {T} (' + C(TIER_TONE[T], TIERS[T][0]) + ')')}; {strongest(idx, 'major fund')}.",
+    tw_timing = (f"AAII and VIX combined: {B(tier_name(T))}; {strongest(idx, 'major fund')}.",
                  cautions(idx) + pulls(idx))
     tw_sectiming = (f"{strongest(sec, 'sector fund')[0].upper()}{strongest(sec, 'sector fund')[1:]}.",
                     cautions(sec) + pulls(sec))
@@ -1238,7 +1277,7 @@ def build(D):
         f"The S&P 500 (SPY) {'was flat at' if round(spy['ch']['w'], 1) == 0 else rose(spy['ch']['w'])} {pv(spy['ch']['w'])} this week and is {pv(spy['ch']['ytd'])} year to date; "
         + ("none of the" if not ups else "all" if ups == len(idx) else f"{ups} of the") + f" {len(idx)} major funds rose.",
         f"Among sectors, {short(s_best)} ({s_best['t']}) {'led at' if s_best['ch']['w'] > 0 else 'fell the least,'} {pv(s_best['ch']['w'])} and {short(s_worst)} ({s_worst['t']}) {'trailed at' if s_worst['ch']['w'] > 0 else 'fell the most,'} {pv(s_worst['ch']['w'])}.",
-        f"The VIX is {V['cur']:.1f} ({zn(vz, VIX_BANDS)}) and AAII bearish sentiment is {bear_s} ({zn(az, AAII_BANDS)}); combined, Tier {T} ({C(TIER_TONE[T], TIERS[T][0])}).",
+        f"The VIX is {V['cur']:.1f} ({zn(vz, VIX_BANDS)}) and AAII bearish sentiment is {bear_s} ({zn(az, AAII_BANDS)}); combined, {tier_name(T)}.",
         f"The 10-year Treasury yield is {tnx['last']:.2f}% ({yv(tnx['bps']['w'])} this week)"
         + ("; " + " and ".join(f"the {a} yield is below the {b}" for a, b in key_inv) + "." if key_inv else "; the 2, 10 and 30-year yields are not inverted."),
     ]

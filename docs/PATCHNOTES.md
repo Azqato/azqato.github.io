@@ -5,6 +5,33 @@ Format: `[version] - YYYY-MM-DD`
 
 ---
 
+## [2.59.0] - 2026-12-19
+
+### Changed
+- **Weekly Investing Report, Signals page reworked** (owner's review). The December 18 report is rebuilt with it;
+earlier reports stay as published.
+  - **Combined AAII and VIX is a full scale.**
+    - Tiers 1 to 3 stay the method's: VIX above 25 or bearish above 50%; both above 35 and 55%; both above 45 and
+    60%.
+    - The method's Tier 1 says "but not both", which left both readings elevated but short of Tier 2 undefined. That
+    case now reads Tier 1, and the Explain popup says so.
+    - New, from the method's own levels: Tier 0 (None); **Complacent** (VIX below 15 or bearish below 25%) and
+    **Overconfident** (both), the readings the method marks Caution, in dark red and red; and **Mixed**, when one
+    measure shows high fear and the other little.
+  - **Fund counts are out of 3.** Strong and Caution count only each fund's own RSI, 52-week range and 200-day
+  signals, shown "X of 3" in both columns. The VIX and AAII, the same for every fund, were part of an "of 5" count;
+  they keep their own tiles. The line "No fund can reach 5 this week" is gone.
+  - Rows with 2 or 3 Strong signals are shaded light green (this week VXUS and XLV).
+  - **Shorter text.** Each tile's caption is two short sentences at most:
+    - VIX: "Neutral signal. Strong above 35, Caution below 15."
+    - Combined: the next step ("Next: Tier 1 above VIX 25 or 50% bearish").
+    - Unemployment: "At its 12-month low; Rising at 4.3%."
+
+    The intro is two short sentences, and "What the numbers show" no longer repeats the combined tier and the
+    unemployment trend. The Explain popup carries the full rules.
+- **Rates page:** the Unemployment row's Status is now the unemployment trend (Stable, Rising 2+ months, Rising 4+
+months), explained in the table's notes.
+
 ## [2.58.0] - 2026-12-19
 
 ### Added
