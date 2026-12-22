@@ -379,6 +379,38 @@ testing rule is kept, as with every other default. The default:
   being pushed.
 - Say what was not browser-tested in the summary. Never present an untested
   change as tested.
+Technology Choices
+Record the project's rule for which languages and tools it is built with. If the
+project already states one, or its code already settles it (a framework, a language,
+a build tool), document that and leave it alone: never port working code to match
+this default. If neither does, adopt the default below and write it in. This is a
+policy record: the audit rewrites no code to follow it. Where existing JavaScript
+does heavy work that the default would put in Rust, list it under Risks and Open
+Questions as a recommendation, with what it costs now, and change nothing.
+Default: plain HTML, CSS, and JavaScript for the page, and Rust compiled to
+WebAssembly for heavy computation and game processing.
+- Pages, styles, and interface code are plain HTML, CSS, and JavaScript: no
+  framework, no CSS preprocessor, and no build step for them.
+- Computationally heavy work runs in Rust compiled to WebAssembly and is called from
+  JavaScript. That covers game processing (the simulation step, physics, collision,
+  AI, pathfinding, procedural generation) and any other load that keeps the main
+  thread busy long enough to drop frames or delay input: large data sets, image,
+  audio, or video processing, parsing, compression, and numeric work such as
+  backtests and simulations. JavaScript keeps the DOM, rendering calls, input, and
+  anything light.
+- Decide by the work, not by habit. A load counts as heavy when it measurably costs
+  frame time or responsiveness, or plainly will at the project's expected scale.
+  Small calculations stay in JavaScript, where crossing into WebAssembly costs more
+  than it saves.
+- Cross the boundary in bulk (typed arrays or shared memory), not one call per item,
+  and run long Rust work in a Web Worker so the page stays responsive.
+- The Rust code lives in its own crate (for example `rust/`), built with `wasm-pack`
+  or with `cargo` and `wasm-bindgen`. The Runbook lists the toolchain and the build
+  command. Commit the built `.wasm` and its JavaScript glue, or build them in the
+  deploy, so the site still runs on a machine without Rust. This is the default's
+  only build step, and it covers only the Rust part.
+- Where a library the project already uses does the heavy work in WebAssembly (such
+  as the Rapier physics engine), use it rather than rewriting it in Rust.
 Security
 - Authentication model: how users are identified and sessions are managed
 - Authorization model: what different user roles can and cannot do

@@ -42,7 +42,7 @@ Find the real gap
 Fix one at a time
 - Start with the biggest measured gap. Change the smallest piece of code that owns it, using what the project already has (its router, data layer, cache, list component) before adding anything new.
 - Ask before installing any new dependency.
-- Typical fixes: defer or split work that is not needed for the first screen; load data in parallel instead of one request after another; cache or prefetch what the next screen needs; paginate or virtualize long lists; load older content in pages and index the queries behind it; size and compress images; stop needless re-renders.
+- Typical fixes: defer or split work that is not needed for the first screen; load data in parallel instead of one request after another; cache or prefetch what the next screen needs; paginate or virtualize long lists; load older content in pages and index the queries behind it; size and compress images; stop needless re-renders; move heavy computation that blocks the main thread (game processing, simulations, large data crunching, image or audio processing) to Rust compiled to WebAssembly, run in a Web Worker and passed data in bulk, where it is the measured gap and a lighter fix does not close it.
 - After each fix, rerun the same measurement. Keep the fix only if it improves the target number by more than the run-to-run spread and no other measured number gets worse. Otherwise undo it and say so.
 - Never make a number pass by removing a feature, content, or animation people can see, by hiding loading behind a spinner, or by measuring a different way than the baseline.
 

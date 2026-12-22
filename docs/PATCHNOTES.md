@@ -5,6 +5,32 @@ Format: `[version] - YYYY-MM-DD`
 
 ---
 
+## [2.60.0] - 2026-12-21
+
+### Changed
+- **Prompts prefer Rust for heavy computation** (owner's request): in addition to plain HTML, CSS and JavaScript,
+projects put computational loads and game processing in Rust compiled to WebAssembly, for performance.
+  - **Documentation**: a new default standing rule, **Technology Choices**, before Security. Pages, styles and
+  interface code are plain HTML, CSS and JavaScript (no framework, preprocessor or build step). Heavy work runs in
+  Rust compiled to WebAssembly, called from JavaScript: game processing (simulation step, physics, collision, AI,
+  pathfinding, procedural generation) and any load that drops frames or delays input (large data sets, image, audio
+  or video processing, parsing, compression, backtests and simulations). It applies by the work, not by habit: small
+  calculations stay in JavaScript. Data crosses in bulk (typed arrays or shared memory), long work runs in a Web
+  Worker, the Rust lives in its own crate built with `wasm-pack` or `cargo` and `wasm-bindgen`, the Runbook lists
+  the toolchain, and the built `.wasm` and glue are committed or built by the deploy, so the site runs without Rust
+  installed. A library that already does the work in WebAssembly (such as Rapier) is used rather than rewritten. A
+  project's own stated or settled stack wins, no working code is ported, and an audit lists heavy JavaScript under
+  Risks and Open Questions as a recommendation only.
+  - **Project Defaults**: writes Technology Choices into the PRD with the other policies; its intro names it.
+  - **Game Setup**: a new Phase 1 question, Game processing, with Rust compiled to WebAssembly as the default and
+  TypeScript only for light logic. When chosen, Phase 2 adds a `rust/` crate built with `wasm-pack` (target web)
+  before dev and build, with `cargo test` and `rust/target` ignored, and Phase 4 calls Rust once per fixed step
+  through typed arrays, never once per entity, keeps rendering and DOM work out of Rust, and keeps Rapier for
+  physics. The intro mentions the default.
+  - **App Performance**: moving main-thread computation to Rust compiled to WebAssembly in a Web Worker joins the
+  typical fixes, where it is the measured gap and a lighter fix does not close it.
+  - Ecommerce Site and Website Setup are unchanged. Titles and descriptions are unchanged.
+
 ## [2.59.1] - 2026-12-19
 
 ### Changed

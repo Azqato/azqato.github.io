@@ -14,8 +14,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Azqato" />
   <meta name="twitter:card" content="summary" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>" />
-  <script src="../../../theme.js"></script>
+  <link rel="icon" href="data:image/svg+xml,x" />
   <link rel="stylesheet" href="../../../styles.css" />
   <link rel="stylesheet" href="../../../codes/prompts/assets/prompts.css" />
   <link rel="stylesheet" href="../../../codes/assets/codes.css" />
@@ -23,38 +22,6 @@
 <body>
 
   <!-- NAV -->
-  <nav>
-    <div class="nav-inner">
-      <a class="nav-logo" href="../../../index.html">Azqato<span>.</span></a>
-      <ul class="nav-links">
-        <li><a href="../../../index.html">Home</a></li>
-        <li><a href="../../../about/index.html">About</a></li>
-        <li><a href="../../../discord/index.html">Discord</a></li>
-        <li><a href="../../../invests/index.html">Invests</a></li>
-        <li><a href="../../../codes/index.html" class="active">Codes</a></li>
-        <li><a href="../../../music/index.html">Music</a></li>
-        <li><a href="../../../links/index.html">Links</a></li>
-        <li><a href="../../../projects/index.html">Projects</a></li>
-        <li><a href="../../../youtube/index.html">YouTube</a></li>
-        <li><a href="../../../support/index.html">Support</a></li>
-      </ul>
-      <div class="nav-tools">
-        <button class="nav-toggle" aria-label="Toggle navigation menu" aria-expanded="false">☰</button>
-      </div>
-    </div>
-  </nav>
-  <div class="site-sub">
-    <a class="site-sub-brand" href="../../../codes/prompts/index.html"><span class="site-sub-mark" aria-hidden="true">💬</span> Azqato's Prompts</a>
-    <button class="site-search-btn" type="button" aria-haspopup="dialog" aria-keyshortcuts="/ Control+K">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-      <span class="site-search-text">Search the site</span>
-      <kbd aria-hidden="true">/</kbd>
-    </button>
-    <div class="site-sub-end">
-      <button class="theme-toggle" type="button" aria-label="Switch theme"><span class="theme-toggle-icon" aria-hidden="true"></span></button>
-    </div>
-  </div>
-  <script src="../../../search.js" defer></script>
   <!-- /NAV -->
   <!-- CODES -->
   <div class="cd-shell">
@@ -117,7 +84,7 @@ Find the real gap
 Fix one at a time
 - Start with the biggest measured gap. Change the smallest piece of code that owns it, using what the project already has (its router, data layer, cache, list component) before adding anything new.
 - Ask before installing any new dependency.
-- Typical fixes: defer or split work that is not needed for the first screen; load data in parallel instead of one request after another; cache or prefetch what the next screen needs; paginate or virtualize long lists; load older content in pages and index the queries behind it; size and compress images; stop needless re-renders.
+- Typical fixes: defer or split work that is not needed for the first screen; load data in parallel instead of one request after another; cache or prefetch what the next screen needs; paginate or virtualize long lists; load older content in pages and index the queries behind it; size and compress images; stop needless re-renders; move heavy computation that blocks the main thread (game processing, simulations, large data crunching, image or audio processing) to Rust compiled to WebAssembly, run in a Web Worker and passed data in bulk, where it is the measured gap and a lighter fix does not close it.
 - After each fix, rerun the same measurement. Keep the fix only if it improves the target number by more than the run-to-run spread and no other measured number gets worse. Otherwise undo it and say so.
 - Never make a number pass by removing a feature, content, or animation people can see, by hiding loading behind a spinner, or by measuring a different way than the baseline.
 
@@ -165,37 +132,6 @@ Update the roadmap
   <!-- /CODES-END -->
 
   <!-- FOOTER -->
-  <footer class="site-footer">
-    <div class="site-footer-in">
-      <p class="site-footer-brand">Azqato<span>.</span></p>
-      <nav class="site-footer-nav" aria-label="Footer">
-        <ul aria-label="Site">
-          <li><a href="../../../index.html">Home</a></li>
-          <li><a href="../../../about/index.html">About</a></li>
-          <li><a href="../../../discord/index.html">Discord</a></li>
-          <li><a href="../../../invests/index.html">Invests</a></li>
-          <li><a href="../../../codes/index.html">Codes</a></li>
-          <li><a href="../../../music/index.html">Music</a></li>
-          <li><a href="../../../links/index.html">Links</a></li>
-          <li><a href="../../../projects/index.html">Projects</a></li>
-          <li><a href="../../../youtube/index.html">YouTube</a></li>
-          <li><a href="../../../support/index.html">Support</a></li>
-          <li><a href="../../../codes/tools/index.html">Azqato's Tools</a></li>
-          <li><a href="../../../codes/prompts/index.html">Azqato's Prompts</a></li>
-          <li><a href="../../../accounts/index.html">Gaming Accounts</a></li>
-          <li><a href="../../../privacy-policy/index.html">Privacy Policy</a></li>
-        </ul>
-        <ul aria-label="Azqato Invests">
-          <li><a href="../../../invests/index.html">Azqato Invests</a></li>
-          <li><a href="../../../invests/stocks/index.html">Individual Stocks</a></li>
-          <li><a href="../../../invests/indices/index.html">Indices &amp; ETFs</a></li>
-          <li><a href="../../../invests/indices/vix/index.html">VIX Strategy</a></li>
-          <li><a href="../../../invests/leveraged/index.html">Leveraged Strategies</a></li>
-          <li><a href="../../../invests/resources/index.html">Investing Resources</a></li>
-        </ul>
-      </nav>
-      <p class="site-footer-legal">&copy; 2026 Azqato</p>
-    </div>
   </footer>
 
   <script src="../../../codes/prompts/assets/prompts.js"></script>

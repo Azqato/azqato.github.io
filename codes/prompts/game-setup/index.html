@@ -14,8 +14,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Azqato" />
   <meta name="twitter:card" content="summary" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>" />
-  <script src="../../../theme.js"></script>
+  <link rel="icon" href="data:image/svg+xml,x" />
   <link rel="stylesheet" href="../../../styles.css" />
   <link rel="stylesheet" href="../../../codes/prompts/assets/prompts.css" />
   <link rel="stylesheet" href="../../../codes/assets/codes.css" />
@@ -23,38 +22,6 @@
 <body>
 
   <!-- NAV -->
-  <nav>
-    <div class="nav-inner">
-      <a class="nav-logo" href="../../../index.html">Azqato<span>.</span></a>
-      <ul class="nav-links">
-        <li><a href="../../../index.html">Home</a></li>
-        <li><a href="../../../about/index.html">About</a></li>
-        <li><a href="../../../discord/index.html">Discord</a></li>
-        <li><a href="../../../invests/index.html">Invests</a></li>
-        <li><a href="../../../codes/index.html" class="active">Codes</a></li>
-        <li><a href="../../../music/index.html">Music</a></li>
-        <li><a href="../../../links/index.html">Links</a></li>
-        <li><a href="../../../projects/index.html">Projects</a></li>
-        <li><a href="../../../youtube/index.html">YouTube</a></li>
-        <li><a href="../../../support/index.html">Support</a></li>
-      </ul>
-      <div class="nav-tools">
-        <button class="nav-toggle" aria-label="Toggle navigation menu" aria-expanded="false">☰</button>
-      </div>
-    </div>
-  </nav>
-  <div class="site-sub">
-    <a class="site-sub-brand" href="../../../codes/prompts/index.html"><span class="site-sub-mark" aria-hidden="true">💬</span> Azqato's Prompts</a>
-    <button class="site-search-btn" type="button" aria-haspopup="dialog" aria-keyshortcuts="/ Control+K">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-      <span class="site-search-text">Search the site</span>
-      <kbd aria-hidden="true">/</kbd>
-    </button>
-    <div class="site-sub-end">
-      <button class="theme-toggle" type="button" aria-label="Switch theme"><span class="theme-toggle-icon" aria-hidden="true"></span></button>
-    </div>
-  </div>
-  <script src="../../../search.js" defer></script>
   <!-- /NAV -->
   <!-- CODES -->
   <div class="cd-shell">
@@ -78,7 +45,7 @@
     </div>
     <div class="prompt-description">
 <p>Sets up a browser game on three.js the way it should start, then builds a small, complete, playable slice on top so you can judge how the game feels. It reads the project first, then asks once about the game itself: genre, camera, core loop, desktop or mobile, which renderer, whether to use React Three Fiber, whether it needs physics, the art direction, and, optionally, a few games or scenes whose look or feel you want as references. Each question comes with a recommended default. It also names anything missing or out of date in the project&#39;s docs. If your docs set rules this kind of game cannot follow, such as no build step, no dependencies, running without a server, or a strict Content Security Policy, it quotes each one, explains what the game needs instead, and asks whether to update the docs, work within the rule at a stated cost, or stop. If your answers leave the core loop, the controls, or how to win and lose unclear, it asks a short follow-up instead of inventing them, and it asks again before writing anything to the docs that only you can supply.</p>
-<p>The setup is Vite and strict TypeScript, with the renderer, game loop, input, audio, assets, and game logic in separate modules. Game logic runs at a fixed step, so the game plays the same on a 60Hz and a 144Hz screen. The game pauses when its tab is hidden, cleans up GPU memory when a level unloads, and recovers if the graphics context is lost. Controls are named actions that can be remapped across keyboard, mouse, gamepad, and touch. Models are compressed glTF, and a debug mode behind <code>?debug</code> shows the frame rate, draw calls, and live tuning controls. Because three.js changes its API often, it checks the installed version&#39;s documentation instead of relying on memory, and it never uses removed APIs.</p>
+<p>The setup is Vite and strict TypeScript, with the renderer, game loop, input, audio, assets, and game logic in separate modules. The game&#39;s heavy processing (simulation, AI, pathfinding, procedural generation) runs in Rust compiled to WebAssembly by default, while TypeScript keeps rendering, input, and UI. Game logic runs at a fixed step, so the game plays the same on a 60Hz and a 144Hz screen. The game pauses when its tab is hidden, cleans up GPU memory when a level unloads, and recovers if the graphics context is lost. Controls are named actions that can be remapped across keyboard, mouse, gamepad, and touch. Models are compressed glTF, and a debug mode behind <code>?debug</code> shows the frame rate, draw calls, and live tuning controls. Because three.js changes its API often, it checks the installed version&#39;s documentation instead of relying on memory, and it never uses removed APIs.</p>
 <p>It stops once to confirm the architecture and the planned slice, then builds the smallest complete version of the game&#39;s core loop: menu, play, win or lose, restart. It is verified by type checks, unit tests, and a headless browser test that fails on any console error and saves screenshots, which it looks at before calling anything done. It measures frame time and draw calls against a stated budget, records the decisions in the project&#39;s docs, and deploys nothing.</p>
     </div>
     <div class="code-block-wrapper collapsed">
@@ -111,6 +78,7 @@ Then ask me in ONE message, with your recommended default for each, and wait:
 - Renderer: WebGPURenderer (import from three/webgpu; falls back to WebGL2 automatically; custom shaders are written in TSL, and ShaderMaterial and onBeforeCompile do not work with it) or WebGLRenderer (widest compatibility with existing add-ons, examples, and GLSL shaders). Recommend one for this game and say why.
 - Structure: plain three.js (recommended for games, for frame-level control) or React Three Fiber (if the game is mostly UI or the project already uses React).
 - Physics: none, simple custom collision, or a physics engine (Rapier, @dimforge/rapier3d-compat, by default).
+- Game processing: Rust compiled to WebAssembly (the default) for the game&#39;s heavy work, such as the simulation step, AI, pathfinding, procedural generation, and custom collision, with TypeScript keeping rendering, input, audio, and UI; or TypeScript only, for a game whose logic is light. Recommend one for this game and say why.
 - Art direction: low-poly, stylized, realistic, or placeholder shapes for now.
 - References (optional, none by default): 2 to 5 games, scenes, or screenshots whose look or feel I want. Read what you can, ask me for screenshots of anything you cannot open, and tell me which qualities you are taking from each (such as spacing, type, color, or motion) rather than copying any one.
 - Documentation: anything the existing docs are missing, out of date on, or contradict about this game, and the details only I can supply (such as the game&#39;s name, audience, or story) that the docs will need.
@@ -127,6 +95,7 @@ Phase 2: Scaffold
   src/ui/ (HTML overlay: menus, HUD)
   public/assets/ (models, textures, sounds)
 - ESLint and Prettier with default configs. A .gitignore for node_modules and dist.
+- If game processing is in Rust: a crate in rust/ built with wasm-pack (target web), a script that builds it before dev and build, the Rust toolchain and wasm32-unknown-unknown target noted in the README, and its own tests run with cargo test. Add rust/target to the .gitignore.
 - Version control: if the project is not already under git (git rev-parse --is-inside-work-tree), and its docs record no deferral (a line reading &quot;Version control: deferred by the owner on&quot; followed by a date, normally under Repository Hygiene in docs/PRD.md), run git init -b main. Make no commit and add no remote; the first commit is mine. If I say I do not want version control yet, remove the new repository, record that line with today&#39;s date, and leave git out from then on.
 
 Phase 3: Engine core
@@ -141,6 +110,7 @@ Phase 4: Systems
 - Input: map physical controls to named actions (move, look, jump, interact, pause), so the game reads actions, never raw keys. Support keyboard, mouse (pointer lock for first person), gamepad, and touch if mobile is a target (on-screen stick and buttons). Controls can be remapped, and the mapping is saved.
 - Assets: one loader using LoadingManager for a progress screen. Models in glTF/GLB. Provide a script that compresses models with gltf-transform (Meshopt or Draco geometry, KTX2 textures) and wire in the matching decoders. Cache shared assets. When a level unloads, dispose of its geometries, materials, and textures, and confirm with renderer.info that the counts go back down.
 - Audio: one AudioListener on the camera, unlocked on the first user gesture, because browsers block audio before one. Separate music and effects volumes, positional audio for in-world sounds, saved settings.
+- Game processing in Rust (if chosen): the fixed-step update calls one Rust function per step, passing input in and reading entity state back through typed arrays over WebAssembly memory, never one call per entity. Keep Rust free of rendering and DOM work. Use Rapier for physics rather than writing a physics engine in Rust.
 - Physics (if chosen): step it inside the fixed-step update, never per frame. Keep physics bodies and meshes linked in one place, with colliders as simple shapes rather than render meshes.
 - Saves and settings: localStorage with a version number, a migration path, and a safe fallback if the data is missing or corrupt.
 - Performance defaults: InstancedMesh or BatchedMesh for repeated objects, shared materials, one shadow-casting light with a tightly fitted shadow camera and a modest shadow map, LOD for large scenes, and no new objects per frame in hot paths (reuse vectors and matrices). Set a budget for this game (target frame rate, maximum draw calls and triangles) and state it.
@@ -190,37 +160,6 @@ Record the architecture and decisions in the project&#39;s docs (docs/PRD.md and
   <!-- /CODES-END -->
 
   <!-- FOOTER -->
-  <footer class="site-footer">
-    <div class="site-footer-in">
-      <p class="site-footer-brand">Azqato<span>.</span></p>
-      <nav class="site-footer-nav" aria-label="Footer">
-        <ul aria-label="Site">
-          <li><a href="../../../index.html">Home</a></li>
-          <li><a href="../../../about/index.html">About</a></li>
-          <li><a href="../../../discord/index.html">Discord</a></li>
-          <li><a href="../../../invests/index.html">Invests</a></li>
-          <li><a href="../../../codes/index.html">Codes</a></li>
-          <li><a href="../../../music/index.html">Music</a></li>
-          <li><a href="../../../links/index.html">Links</a></li>
-          <li><a href="../../../projects/index.html">Projects</a></li>
-          <li><a href="../../../youtube/index.html">YouTube</a></li>
-          <li><a href="../../../support/index.html">Support</a></li>
-          <li><a href="../../../codes/tools/index.html">Azqato's Tools</a></li>
-          <li><a href="../../../codes/prompts/index.html">Azqato's Prompts</a></li>
-          <li><a href="../../../accounts/index.html">Gaming Accounts</a></li>
-          <li><a href="../../../privacy-policy/index.html">Privacy Policy</a></li>
-        </ul>
-        <ul aria-label="Azqato Invests">
-          <li><a href="../../../invests/index.html">Azqato Invests</a></li>
-          <li><a href="../../../invests/stocks/index.html">Individual Stocks</a></li>
-          <li><a href="../../../invests/indices/index.html">Indices &amp; ETFs</a></li>
-          <li><a href="../../../invests/indices/vix/index.html">VIX Strategy</a></li>
-          <li><a href="../../../invests/leveraged/index.html">Leveraged Strategies</a></li>
-          <li><a href="../../../invests/resources/index.html">Investing Resources</a></li>
-        </ul>
-      </nav>
-      <p class="site-footer-legal">&copy; 2026 Azqato</p>
-    </div>
   </footer>
 
   <script src="../../../codes/prompts/assets/prompts.js"></script>
