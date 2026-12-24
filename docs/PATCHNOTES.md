@@ -5,6 +5,23 @@ Format: `[version] - YYYY-MM-DD`
 
 ---
 
+## [2.61.0] - 2026-12-24
+
+### Added
+- **Yearly Investing Report, 2025 demo** (roadmap item 34, owner's request): a yearly recap of the Weekly Investing
+Report, focused on each figure's full-year performance. Built as a demo for the owner's review; nothing on the site
+changes yet.
+  - `scripts/invests/weekly/recap_fetch.py <year>` fetches the year into `data/recap/<year>.json` with `fetch.py`'s
+  sources (Yahoo Finance, the FRED API, AAII).
+  - `scripts/invests/weekly/recap.py <year>` builds the page (`--demo PATH`, `--export PATH`, or the live page at
+  `invests/weekly/<year>/`) from `template.html` and `build.py`'s helpers, with Explain text in `recap_explain.html`.
+  - `data/summary/recap-2025.json`: the 2025 Executive Summary, one sentence for each of SPY's three best and three
+  worst weeks, and the headline.
+  - Ten sections, each one export page: The Year, Returns, Month by Month, Best and Worst Weeks, Highs, Lows and
+  Drawdowns, Biggest Movers, Sentiment and VIX, Signals, Rates and Economy, Other Markets.
+- The owner's AAII sentiment history download is imported (2,040 weeks, 1987 to 2026-09-10) into the git-ignored
+`scripts/invests/weekly/private/aaii-history.csv`. Only statistics from it are published.
+
 ## [2.60.0] - 2026-12-21
 
 ### Changed
