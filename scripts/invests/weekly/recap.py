@@ -24,6 +24,7 @@ EXTRA_CSS = """
   .tt td.why { white-space:normal; text-align:left; min-width:240px; line-height:1.35; font-size:0.86rem; }
   .tt .dt { color:var(--muted); font-size:max(12px, 0.8em); }
   .mt td, .mt th { padding:6px 5px; }
+  .slide.cont { margin-top:22px; } .slide.cont > .sh.s3 { margin-top:0; }
   .duo2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; }
   @media (max-width:640px) { .duo2 { grid-template-columns:1fr; } }
 """
@@ -86,6 +87,50 @@ def tile(k, v, cls, d):
     return f"<div class='tile'><div class='k'>{k}</div><div class='v {cls}'>{v}</div><div class='d'>{d}</div></div>"
 
 
+def headline_tile(x, D, R, rates):
+    """One Headline Numbers tile, chosen per year in data/summary/recap-<year>.json
+    ("tiles"), so the tiles follow what the Executive Summary calls out. Kinds:
+    ytd (a ticker's year), dd (a ticker's deepest drop), week (SPY's best or worst
+    week), vix (the year's highest close), aaii (the highest bearish reading),
+    rate (a FRED rate's level and change), econ (an inflation rate or unemployment)."""
+    Y = D["year"]
+    (kind, key), = x.items()
+    if kind == "ytd":
+        r = R[key]
+        what = "Total return" if r["g"] in ("idx", "sec") else "Price change"
+        extra = ""
+        if r["dd"] and r["dd"]["pct"] <= -20 and not r["dd"]["rec"]:
+            extra = f"; {-r['dd']['pct']:.1f}% below its {day(r['dd']['peak'])} high"
+        return tile(E(r["n"]), sg(r["ytd"], 1, "%"), cl(round(r["ytd"], 1)), f"{what}, {Y}{extra}")
+    if kind == "dd":
+        r, dd = R[key], R[key]["dd"]
+        cls = "k-r3" if dd["pct"] <= -20 else "k-r2" if dd["pct"] <= -10 else "k-r1"
+        back = f"back at high {day(dd['rec'])}" if dd["rec"] else "not yet back at high"
+        return tile(f"{E(key)} Deepest Drop", sg(dd["pct"], 1, "%"), cls, f"{day(dd['peak'])} to {day(dd['trough'])}; {back}")
+    if kind == "week":
+        w = sorted(R["SPY"]["weeks"], key=lambda w: w[1])
+        d, v = w[-1] if key == "best" else w[0]
+        return tile(f"SPY {'Best' if key == 'best' else 'Worst'} Week", sg(v, 1, "%"), cl(round(v, 1)), f"Week ending {day(d)}")
+    if kind == "vix":
+        V = D["vix"]
+        return tile("VIX Highest Close", f"{V['hi'][0]:.1f}", W.fear_class(W.vix_band(V["hi"][0])[0], W.VIX_BANDS), f"{day(V['hi'][1])}; year end {V['last']:.1f}")
+    if kind == "aaii":
+        A = D["aaii"]
+        return tile("AAII Highest Bearish", f"{A['bear_hi'][0]:.1f}%", W.fear_class(W.aaii_band(A["bear_hi"][0])[0], W.AAII_BANDS), f"Week of {day(A['bear_hi'][1])}; year end {A['end']['bear']:.1f}%")
+    if kind == "rate":
+        r = rates[key]
+        n = round((r["last"] - r["base"]) * 100)
+        return tile(E(r["n"]), f"{r['last']:.2f}%", "", f"<span class='{cl(-n)}'>{sg(n, 0, ' bps')}</span> from {r['base']:.2f}%")
+    if kind == "econ":
+        e = D["econ"][key]
+        vals = [(m, v) for m, v in e["months"] if v is not None]
+        m, v = vals[-1]
+        ch = v - e["base"]
+        lab = "Unemployment" if key == "UNRATE" else f"{e['n']} Inflation"
+        return tile(lab, f"{v:.1f}%", "", f"{MON[int(m[5:]) - 1]}; <span class='{cl(-round(ch, 1))}'>{sg(ch, 1)}</span> from {e['base']:.1f}% in Dec {Y - 1}")
+    raise ValueError(f"unknown tile kind {kind}")
+
+
 def build(D, S):
     Y = D["year"]
     R = {r["t"]: r for r in D["rows"]}
@@ -94,17 +139,36 @@ def build(D, S):
     idx = [R[t] for t in IDX if t in R]
     out = []
 
-    # 1. The Year
-    t10, ff = rates["DGS10"], rates["DFF"]
-    ytd_tile = lambda t: tile(E(R[t]["n"]), sg(R[t]["ytd"], 1, "%"), cl(round(R[t]["ytd"], 1)), f"Total return, {Y}" if R[t]["g"] in ("idx", "sec") else f"Price change, {Y}")
-    rate_tile = lambda r: tile(E(r["n"]), f"{r['last']:.2f}%", "", f"<span class='{cl(-round((r['last'] - r['base']) * 100))}'>{sg(round((r['last'] - r['base']) * 100), 0, ' bps')}</span> from {r['base']:.2f}%")
+    # 1. The Year: the Executive Summary, the headline numbers and the best and
+    # worst weeks (owner, 2026-12-24: one section). On the website it reads as one
+    # section; the Export gives each part its own page, each titled The Year.
     paras = "".join(f"<p class='para'>{rich(p)}</p>" for p in S["summary"])
+    tiles = "".join(headline_tile(x, D, R, rates) for x in S["tiles"])
+    spy_w = R["SPY"]["weeks"]
+    qqq = {d: v for d, v in R["QQQ"]["weeks"]}
+    vx = {d: v for d, v in R["VXUS"]["weeks"]}
+    srt = sorted(spy_w, key=lambda x: x[1])
+
+    def w_rows(ws):
+        h = ""
+        for d, v in ws:
+            why = S["weeks"].get(d)
+            assert why, f"no summary for the week ending {d} in data/summary/recap-{Y}.json"
+            h += (f"<tr><td><b>{day(d)}</b></td>" + pct(v) + pct(qqq.get(d)) + pct(vx.get(d)) + f"<td class='why'>{E(why)}</td></tr>")
+        return h
+    wh = lambda t, sub=False: f"<tr{' class=' + chr(39) + 'tsub' + chr(39) if sub else ''}><th>{t}</th><th>SPY</th><th>QQQ</th><th>VXUS</th><th style='text-align:left'>What Happened</th></tr>"
+    n_up = sum(v > 0 for _, v in spy_w)
     out.append(
         "<section class='slide' id='p-summary'>" + head("The Year", "summary")
-        + f"<p class='lede'>The year {Y} in one page: an Executive Summary of what stood out, and the year's headline numbers. Every figure runs from the last close of {Y - 1} to the last close of {Y}.</p>"
-        + f"<div class='card exec'><div class='twh'>Executive Summary</div>{paras}</div>"
-        + "<h3 class='sub2'>Headline Numbers</h3><div class='tiles'>" + ytd_tile("SPY") + ytd_tile("QQQ") + ytd_tile("VXUS")
-        + ytd_tile("GC=F") + rate_tile(t10) + rate_tile(ff) + "</div></section>")
+        + f"<p class='lede'>The year {Y}: what happened, its headline numbers, and its best and worst weeks. Every figure runs from the last close of {Y - 1} to the last close of {Y}.</p>"
+        + f"<div class='card exec'><div class='twh'>Executive Summary</div>{paras}</div></section>")
+    out.append(
+        "<section class='slide cont' id='p-numbers' data-title='The Year'><div class='sh s3'><h3>Headline Numbers</h3></div>"
+        + f"<div class='tiles'>{tiles}</div></section>")
+    out.append(
+        "<section class='slide cont' id='p-weeks' data-title='The Year'><div class='sh s3'><h3>Best and Worst Weeks</h3><button class='btn explain' type='button' data-x='weeks'>Explain</button></div>"
+        + f"<p class='lede'>SPY's three best and three worst weeks of {Y}, each dated by its last trading day, with what moved the market. SPY rose in {n_up} of {len(spy_w)} weeks.</p>"
+        + "<div class='card wrap'><table class='tt'>" + wh("Best Weeks") + w_rows(srt[::-1][:3]) + wh("Worst Weeks", True) + w_rows(srt[:3]) + "</table></div></section>")
 
     # 2. Returns
     def ret_rows(rows):
@@ -134,26 +198,6 @@ def build(D, S):
         "<section class='slide dense' id='p-months'>" + head("Month by Month", "months")
         + f"<p class='lede'>Each month's total return, green up and red down, with the full year at the end. SPY rose in {spy_up} of 12 months.</p>"
         + "<div class='card wrap'><table class='tt mt'>" + mh("Major Funds") + m_rows(idx) + mh("Sectors", True) + m_rows(secs) + "</table></div></section>")
-
-    # 4. Best and Worst Weeks
-    spy_w = R["SPY"]["weeks"]
-    qqq = {d: v for d, v in R["QQQ"]["weeks"]}
-    vx = {d: v for d, v in R["VXUS"]["weeks"]}
-    srt = sorted(spy_w, key=lambda x: x[1])
-
-    def w_rows(ws):
-        h = ""
-        for d, v in ws:
-            why = S["weeks"].get(d)
-            assert why, f"no summary for the week ending {d} in data/summary/recap-{Y}.json"
-            h += (f"<tr><td><b>{day(d)}</b></td>" + pct(v) + pct(qqq.get(d)) + pct(vx.get(d)) + f"<td class='why'>{E(why)}</td></tr>")
-        return h
-    wh = lambda t, sub=False: f"<tr{' class=' + chr(39) + 'tsub' + chr(39) if sub else ''}><th>{t}</th><th>SPY</th><th>QQQ</th><th>VXUS</th><th style='text-align:left'>What Happened</th></tr>"
-    n_up = sum(v > 0 for _, v in spy_w)
-    out.append(
-        "<section class='slide' id='p-weeks'>" + head("Best and Worst Weeks", "weeks")
-        + f"<p class='lede'>SPY's three best and three worst weeks of {Y}, each dated by its last trading day, with what moved the market. SPY rose in {n_up} of {len(spy_w)} weeks.</p>"
-        + "<div class='card wrap'><table class='tt'>" + wh("Best Weeks") + w_rows(srt[::-1][:3]) + wh("Worst Weeks", True) + w_rows(srt[:3]) + "</table></div></section>")
 
     # 5. Highs, Lows and Drawdowns
     def dd_cls(p):
@@ -309,6 +353,8 @@ def page(Y, demo):
         ("<title>Weekly Investing Report, \" + esc", "<title>Yearly Investing Report, \" + esc"),
         ('a.download = "Weekly Investing Report, "', 'a.download = "Yearly Investing Report, "'),
         ("title=\"Download the report as a US Letter HTML file, one section per page\"", "title=\"Download the recap as a US Letter HTML file, one section per page\""),
+        ('var sh = c.querySelector(".sh:not(.s3)"), title = sh ? sh.querySelector("h2").textContent : "";',
+         'var sh = c.querySelector(".sh:not(.s3)"), title = sh ? sh.querySelector("h2").textContent : (s.dataset.title || "");'),
     ]
     for a, b in rep:
         assert p.count(a) == 1, a[:60]

@@ -5,6 +5,24 @@ Format: `[version] - YYYY-MM-DD`
 
 ---
 
+## [2.61.1] - 2026-12-24
+
+### Changed
+- **Yearly Investing Report, 2025 demo** (roadmap item 34, owner's review). Still a demo; nothing on the site changes.
+  - **Executive Summary**: much more detailed. One paragraph for each part of the year (January to March, April, May
+  and June, July to September, October to December, metals, oil, crypto and currencies, rates and the economy), each
+  with a bold label and dated events checked against the data. Figures use the tables' rounding.
+  - **Headline Numbers**: picked from what the summary covers, set by `"tiles"` in `data/summary/recap-<year>.json`.
+  The 2025 page has 18 tiles. Kinds: `ytd` (with the distance below the high after a drawdown of 20% or more that
+  hasn't recovered), `dd`, `week` (best or worst), `vix`, `aaii`, `rate` (a FRED series), `econ` (with the change
+  from December of the year before).
+  - **The Year** now holds the Executive Summary, Headline Numbers, and Best and Worst Weeks (three export pages; the
+  continuation pages carry the section title). The separate Best and Worst Weeks section is gone, so there are nine
+  sections.
+- `docs/PRD.md` item 34: the layout, the rules for the summary and the Headline Numbers, and a six-step yearly recap
+procedure so each year is built the same way. Also recorded: the owner's open question about putting the summary and
+the weeks on one page, which doesn't fit the export page. It is left for the 2026 recap.
+
 ## [2.61.0] - 2026-12-24
 
 ### Added
