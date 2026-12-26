@@ -5,6 +5,33 @@ Format: `[version] - YYYY-MM-DD`
 
 ---
 
+## [2.62.0] - 2026-12-26
+
+### Added
+- **Weekly Investing Report, week ending Thursday, December 24, 2026** (`/invests/weekly/20261224/`, now the latest
+report). Christmas Friday was a market holiday, so the report runs to Thursday's early close. Headline: "Christmas
+rally; growth exits correction". New AAII reading (week ending 2026-12-23: bullish 41.5%, neutral 25.4%, bearish
+33.2%) added to `data/aaii.json`. Not yet at Thursday because of the holiday: the Fed funds rate and the high-yield
+spread (as of Wednesday; Thursday's figures post Monday, 2026-12-28) and the Chinese yuan (Yahoo's price has not
+moved since 2026-12-18). Next week's update refetches them.
+
+### Changed
+- **Review last week's report** (owner's rule): each update now refetches the previous week, compares it with what
+was published, and fixes what changed. The week ending 2026-12-18 was refetched and rebuilt:
+  - Late figures filled in: the Fed funds rate and the high-yield spread now at Friday.
+  - Yahoo's revised futures settlements: copper was 20.9% below its high, still in a bear market, so the Executive
+  Summary no longer says it left; WTI's week is +5.2% (was +4.5%) and Brent's +6.2%.
+  - The AAII section now uses the owner's history download (long-run averages, percentile and forward returns).
+- **Holiday weeks**: `fetch.py` starts every weekly change from the previous week's last close (`week_start()`), not 7
+calendar days back. Before the fix the Thursday report measured from Thursday, December 17 (SPY +3.3% instead of
++1.8%). A yield whose reading lags the report day still measures its own 7-day week.
+- The page's date line, the export's title and file name, and the source notes use the report day's weekday ("Week
+ending Thursday"), not a fixed "Friday" (`build.py`, `template.html`).
+
+### Fixed
+- AAII 1-year highs: while the past year has missing weeks (the download ends 2026-09-10, `data/aaii.json` starts
+2026-10-21), the page shows AAII's published highs (bearish 53.3% on 2026-09-16), not the 52.0% computed from the gap.
+
 ## [2.61.1] - 2026-12-24
 
 ### Changed

@@ -130,18 +130,29 @@ def range52(t, last_day, last=None):
     return {"hi": round((last / hi - 1) * 100, 4), "lo": round((last / lo - 1) * 100, 4)}
 
 
+def week_start(fri):
+    """The close each weekly change starts from: the previous week's last
+    trading day, the Friday before the report's week. A report on a holiday
+    week's Thursday (2026-12-24, Christmas Friday) still measures from the last
+    report's Friday, not from 7 calendar days back (owner, 2026-12-26)."""
+    return fri - pd.Timedelta(days=(fri.dayofweek - 4) % 7 or 7)
+
+
 def spans_of(fri):
     """The start of each period the returns tables show, ending at Friday."""
-    return {"w": fri - pd.Timedelta(days=7), "m1": fri - pd.DateOffset(months=1), "m6": fri - pd.DateOffset(months=6),
+    return {"w": week_start(fri), "m1": fri - pd.DateOffset(months=1), "m6": fri - pd.DateOffset(months=6),
             "ytd": pd.Timestamp(fri.year - 1, 12, 31), "y1": fri - pd.DateOffset(years=1),
             "y5": fri - pd.DateOffset(years=5), "y10": fri - pd.DateOffset(years=10)}
 
 
-def yield_changes(h, last, ref):
+def yield_changes(h, last, ref, fri):
     """A yield's change over each period, in basis points (owner, 2026-11-15:
     the same periods as the returns tables), measured back from ref, the date
     of the yield's own latest reading."""
-    return {k: round((last - at(h, day)) * 100, 2) for k, day in spans_of(ref).items()}
+    spans = spans_of(ref)
+    if ref != fri:  # a reading that lags the report's day: its own 7-day week
+        spans["w"] = ref - pd.Timedelta(days=7)
+    return {k: round((last - at(h, day)) * 100, 2) for k, day in spans.items()}
 
 
 # Treasury and TIPS yields to this Friday (owner, 2026-11-20: update
@@ -278,8 +289,8 @@ def fred_rows(fri):
         cur = upto(h, fri)
         last, ref = float(cur.iloc[-1]), cur.index[-1]
         base = fri if t in QUARTERLY else ref
-        rows.append(dict(t=t, n=n, g=g, last=last, wk=at(h, base - pd.Timedelta(days=7)), ye=at(h, pd.Timestamp(fri.year - 1, 12, 31)),
-                         d=str(ref.date()), bps=yield_changes(h, last, base), q=t in QUARTERLY,
+        rows.append(dict(t=t, n=n, g=g, last=last, wk=at(h, week_start(fri) if base == fri else base - pd.Timedelta(days=7)), ye=at(h, pd.Timestamp(fri.year - 1, 12, 31)),
+                         d=str(ref.date()), bps=yield_changes(h, last, base, fri), q=t in QUARTERLY,
                          src=("Treasury" if (t in TREASURY_COL or t in TREASURY_REAL) else "NY Fed" if t == "DFF" else "FRED") if t in _own and ref > fred_last(t) else "FRED"))
         print(t, rows[-1]["d"], last)
     return rows
@@ -425,7 +436,7 @@ FX_INDEX = {"CNY-IDX": ("CNY=X", 100), "KRW-IDX": ("KRW=X", 10000)}
 
 
 def prices(fri):
-    prev, ye = fri - pd.Timedelta(days=7), pd.Timestamp(fri.year - 1, 12, 31)
+    prev, ye = week_start(fri), pd.Timestamp(fri.year - 1, 12, 31)
     spans = spans_of(fri)
     rows = []
     for t, n, g in TICKERS:
@@ -470,10 +481,10 @@ def vix_block(fri):
         zones[0 if x < 15 else 1 if x < 25 else 2 if x < 35 else 3 if x <= 45 else 4] += 1
     cur = float(v.iloc[-1])
     v3 = upto(closes("^VIX3M", "1y", False), fri)
-    return {"cur": cur, "w1": at(v, fri - pd.Timedelta(days=7)), "m1": at(v, fri - pd.DateOffset(months=1)),
+    return {"cur": cur, "w1": at(v, week_start(fri)), "m1": at(v, fri - pd.DateOffset(months=1)),
             "lo": [float(year.min()), str(year.idxmin().date())], "hi": [float(year.max()), str(year.idxmax().date())],
             "pct": float((year < cur).mean() * 100), "days": zones, "n": len(year),
-            "v3m": [float(v3.iloc[-1]), at(v3, fri - pd.Timedelta(days=7))],
+            "v3m": [float(v3.iloc[-1]), at(v3, week_start(fri))],
             "chart": [[str(d.date()), round(float(x), 2)] for d, x in year.items()],
             "all": vix_all(fri), "days_all": vix_days_all(fri)}
 
@@ -496,7 +507,7 @@ def vix_all(fri):
 
 
 def mood(fri):
-    prev, M = fri - pd.Timedelta(days=7), {}
+    prev, M = week_start(fri), {}
     # Momentum: S&P 500 against its 125-day average.
     spx = closes("^GSPC", "2y", True)
     gap = (spx / spx.rolling(125).mean() - 1) * 100
@@ -568,6 +579,9 @@ def aaii_block(fri):
         out["avg"] = {k: sum(w[k] for w in W) / n for k in ("bull", "neut", "bear")}
         year = [w for w in W if pd.Timestamp(w["d"]) > cd - pd.Timedelta(days=365)]
         out["hi1y"] = {k: (lambda m: [m[k], m["d"]])(max(year, key=lambda w: w[k])) for k in ("bull", "neut", "bear")}
+        if len(year) < 52:  # weeks missing from the past year (the download ends 2026-09-10,
+            # data/aaii.json starts 2026-10-21): AAII's own published highs instead (2026-12-26)
+            out["hi1y"] = pub["published"]["hi1y"]
         out["pct"] = sum(w["bear"] < cur["bear"] for w in W) / n * 100
         out["fwd"] = forward(W, fri)
     else:

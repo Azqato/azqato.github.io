@@ -274,6 +274,11 @@ def capf(s):
     return s
 
 
+def wday(D):
+    """The report day's weekday name: Friday, or Thursday in a holiday week."""
+    return f"{dt.date.fromisoformat(D['friday']):%A}"
+
+
 def day(s, year=False):
     d = dt.date.fromisoformat(s)
     return f"{d:%b} {d.day}" + (f", {d.year}" if year else "")
@@ -835,7 +840,7 @@ def build(D):
         + idx_lead
         + "<p class='key webonly'>Sectors are the 11 Select Sector SPDR funds, which together make up the S&amp;P 500, sorted by this week's change. "
         "<button class='btn explain' type='button' data-x='sectors'>Explain sectors</button></p>"
-        + "<div class='src webonly'>Total return: price change plus dividends reinvested, to this Friday's close.<span> Status, the first that applies: Bear (red) 20% or more below the 52-week closing high; Correction (red) 10% or more below it; Bull (green) 20% or more above the 52-week closing low; otherwise the price against its 200-day average: Rising (green) more than 5% above, Falling (red) more than 5% below, otherwise Steady.</span></div>"
+        + "<div class='src webonly'>Total return: price change plus dividends reinvested, to " + wday(D) + "'s close.<span> Status, the first that applies: Bear (red) 20% or more below the 52-week closing high; Correction (red) 10% or more below it; Bull (green) 20% or more above the 52-week closing low; otherwise the price against its 200-day average: Rising (green) more than 5% above, Falling (red) more than 5% below, otherwise Steady.</span></div>"
         + "</section>")
 
     # ===== 7. Market mood
@@ -1004,10 +1009,10 @@ def build(D):
                 "Real Fed Funds is Behind (red) below zero, when CPI inflation is above the Fed funds rate. "
                 "GDP Growth is real GDP's growth in its latest quarter at an annual pace; it is the other way round: a rise, and Rising, are green, a fall red. Its 1M column compares it with the quarter before. "
                 "Unemployment is the share of the labor force without a job and looking for one, monthly. Its Status is the unemployment trend from the Signals page: Stable, Rising 2+ months or Rising 4+ months, where Rising means 0.3 points or more above its 12-month low. Mortgage rates are Freddie Mac's weekly survey averages; credit card (accounts paying interest) and car loan rates are the Fed's quarterly survey of banks.</p>"
-                "<div class='src'>Treasury and TIPS yields are the U.S. Treasury's daily yield curves (home.treasury.gov) at this Friday's close, with their history from FRED; "
+                "<div class='src'>Treasury and TIPS yields are the U.S. Treasury's daily yield curves (home.treasury.gov) at " + wday(D) + "'s close, with their history from FRED; "
                 + ("the Fed funds rate from the Federal Reserve Bank of New York, which publishes it the next morning, a day before FRED; " if any(r["t"] == "DFF" and r.get("src") == "NY Fed" for r in rows) else "")
                 + "the other rates from FRED, including CPI and unemployment (Bureau of Labor Statistics, UNRATE) and PCE and GDP growth (Bureau of Economic Analysis, A191RL1Q225SBEA). "
-                + (f"Not yet published for this Friday: {', '.join(ylabel(r['n']) for r in lag)}, shown at the latest reading ({' or '.join(day(d, True) for d in late)}), with changes measured back from that date." if late else "") + "</div></div>")
+                + (f"Not yet published for {wday(D)}: {', '.join(ylabel(r['n']) for r in lag)}, shown at the latest reading ({' or '.join(day(d, True) for d in late)}), with changes measured back from that date." if late else "") + "</div></div>")
     # Inversion callout (owner, 2026-11-15): whenever any yield or gap is
     # inverted, a red callout above the table names each one. It is data, so
     # it stays in the export; the history line is for the website only.
@@ -1122,8 +1127,8 @@ def build(D):
         "<section class='slide dense'>" + head("Other Markets", "cmd")
         + "<p class='lede'>Futures for energy and metals, the dollar index and major currencies, and crypto, which trades around the clock. Each shows its price and its change over the same periods as the funds, with the same Status.</p>"
         + returns_table([("Commodities", COM), ("Currency", grp("oth")), ("Crypto", CRY)], named=True)
-        + "<div class='src webonly'>Price change from Yahoo Finance: commodities and currencies to this Friday's close, "
-        + ("crypto to Friday's daily close (midnight UTC). " if all(r["d"] == D["friday"] for r in CRY) else "crypto to the latest price at fetch time. ")
+        + "<div class='src webonly'>Price change from Yahoo Finance: commodities and currencies to " + wday(D) + "'s close, "
+        + (f"crypto to {wday(D)}'s daily close (midnight UTC). " if all(r["d"] == D["friday"] for r in CRY) else "crypto to the latest price at fetch time. ")
         + "Each currency is its own index: the PHLX currency indexes for the euro, yen, pound, Canadian dollar and Swiss franc, and the yuan and won built the same way from Yahoo's exchange rates; "
         "each is the currency's value in US cents (the yen and won per 100), so a rise means that currency got stronger."
         "<span> Status, the first that applies: Bear (red) 20% or more below the 52-week closing high; Correction (red) 10% or more below it; Bull (green) 20% or more above the 52-week closing low; otherwise the price against its 200-day average: Rising (green) more than 5% above, Falling (red) more than 5% below, otherwise Steady.</span></div>"
@@ -1579,7 +1584,8 @@ def main(friday, demo=None):
                 e["hist"][-2][1], e["hist"][-1][1] = -0.6, -1.2
                 e["last"] = -1.2
     d = dt.date.fromisoformat(friday)
-    week = f"Week ending Friday, {d:%B} {d.day}, {d.year}"
+    # The weekday from the date: a holiday week ends on Thursday (2026-12-24).
+    week = f"Week ending {d:%A}, {d:%B} {d.day}, {d.year}"
     page = (HERE / "template.html").read_text(encoding="utf-8")
     fill = {"__SECTIONS__": build(D), "__EXPLAIN__": (HERE / "explain.html").read_text(encoding="utf-8").strip(),
             # Subtitle (owner, 2026-11-15): the same as the export header, a
