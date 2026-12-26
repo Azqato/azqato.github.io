@@ -1364,29 +1364,32 @@ def dated(page, friday):
 
 
 def archive_page(demo=None):
-    """Past Weekly Reports, invests/weekly/archive/index.html (owner, 2026-11-30,
+    """Past Reports (titled Past Weekly Reports until 2026-12-26), invests/weekly/archive/index.html (owner, 2026-11-30,
     2.51.0; columns 2.52.0): every dated report, newest first, one row a week:
     the date, a Headline (data/headlines.json, or the start of the week's
     Executive Summary), then SPY, QQQ, VXUS, the VIX, the 2, 10 and 30-year
     yields, Fed funds, CPI, the 30-year mortgage rate, oil, gold, the US dollar
-    and Bitcoin, colored as in the report and without labels. The table sits in
-    a box about a screen tall that scrolls both ways, with the header row and
-    the date column fixed (on a phone the date is short, 11/27/2026, and the
-    headline wraps); it shows 52 weeks (a year) and adds 52 more each time
-    it is scrolled to the bottom. Rewritten by every live build; listed in the
+    and Bitcoin, colored as in the report and without labels. The page itself
+    scrolls (owner, 2026-12-26: no box with its own scrollbar): the header row
+    sticks to the window on a wide screen, and narrower screens scroll the table
+    sideways with the date column fixed (on a phone the date is short,
+    11/27/2026, and the headline wraps). It shows 52 rows and adds 52 more each
+    time the page nears its bottom. Each yearly recap is a "<year> Full Year"
+    row at the year's end (roadmap item 34). Rewritten by every live build; listed in the
     Invests sidebar under Weekly Report (EXTRA_PAGES in scripts/invests/site.py).
     With demo, writes a standalone copy there instead (absolute links, and the
     weeks repeated to 120 rows so the scrolling can be tried)."""
     tpl = (HERE / "template.html").read_text(encoding="utf-8")
     head = tpl[:tpl.index("</head>")]
     head = re.sub(r"<!--.*?-->\n", "", head, flags=re.S)
-    head = re.sub(r"<title>[^<]*</title>", "<title>Past Weekly Reports - Azqato Invests</title>", head, count=1)
+    head = re.sub(r"<title>[^<]*</title>", "<title>Past Reports - Azqato Invests</title>", head, count=1)
     head = re.sub(r'<meta name="description" content="[^"]*">',
-                  '<meta name="description" content="Every Weekly Investing Report from Azqato Invests, newest first, each kept as it was published, with the week\'s headline and its key figures.">', head, count=1)
+                  '<meta name="description" content="Every Weekly Investing Report and Full Year report from Azqato Invests, newest first, each kept as it was published, with its headline and key figures, to filter and sort.">', head, count=1)
     head = re.sub(r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{SITE}weekly/archive/">', head, count=1)
     head += ("<style>"
              "main { max-width:1480px; }"  # wider than the report's 960px, so all columns fit on a wide screen (owner, 2026-11-30)
-             " .scroll { max-height:75vh; overflow:auto; padding:0; }"
+             " .scroll { overflow-x:auto; padding:0; }"  # no box of its own: the page scrolls (owner, 2026-12-26)
+             " @media (min-width:1200px) { .scroll { overflow:visible; } }"  # so the header row sticks to the window
              " .past td, .past th { white-space:nowrap; }"
              " .past td.hd, .past th.hd { text-align:left; } .past td.hd { color:var(--muted); font-size:0.85rem; }"
              " .past thead th { position:sticky; top:0; z-index:2; background:var(--card); box-shadow:inset 0 -1px var(--line); }"
@@ -1395,6 +1398,13 @@ def archive_page(demo=None):
              " .past .latest { display:block; font-size:0.75rem; }"
              " .shown { margin:8px 2px 0; font-size:0.8rem; color:var(--muted); }"
              " .past .sd { display:none; }"
+             " :root { color-scheme:light dark; }"
+             " .filt { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; }"
+             " .filt .btn[aria-pressed='true'] { background:var(--text); color:var(--bg); border-color:var(--text); }"
+             " .past th button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; white-space:nowrap; }"
+             " .past th[aria-sort] button { color:var(--text); }"
+             " .past th[aria-sort='descending'] button::after { content:' \\25BC'; font-size:0.7em; }"
+             " .past th[aria-sort='ascending'] button::after { content:' \\25B2'; font-size:0.7em; }"  # dark scrollbars in dark mode (2026-12-26)
              " @media print { .scroll { max-height:none; overflow:visible; } .past tr[hidden] { display:table-row; } .shown { display:none; } }"
              " @media (max-width:640px) { .past td, .past th { padding:7px 8px; } .past td { font-size:0.85rem; }"
              " .past .ld { display:none; } .past .sd { display:inline; } .past td.hd { white-space:normal; min-width:150px; max-width:170px; } }"
@@ -1496,34 +1506,87 @@ def archive_page(demo=None):
         f = HERE / "data" / f"{iso}.json"
         D = json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
         by = {r["t"]: r for r in D["rows"]} if D else {}
-        rows.append(f"<tr><td><a href='../{w}/index.html'><span class='ld'>{nice(w)}</span><span class='sd'>{w[4:6]}/{w[6:]}/{w[:4]}</span></a>" + (" <span class='mut latest'>Latest</span>" if n == 0 else "") + "</td>"
+        rows.append(f"<tr><td data-v='{w}'><a href='../{w}/index.html'><span class='ld'>{nice(w)}</span><span class='sd'>{w[4:6]}/{w[6:]}/{w[:4]}</span></a>" + (" <span class='mut latest'>Latest</span>" if n == 0 else "") + "</td>"
                     + f"<td class='hd'>{E(headline(iso)) or rich(NA)}</td>"
                     + "".join(f"<td>{rich((fn(D, by) if D else None) or NA)}</td>" for _, fn in COLS) + "</tr>")
+    # Yearly recaps (roadmap item 34, owner 2026-12-26): a "<year> Full Year"
+    # row among the weeks, placed at the year's last day, with the same columns
+    # but for the full year: returns and price changes over the year, and the
+    # year-end levels colored by their change over the year (yields, Fed funds
+    # and the mortgage rate red up, green down; CPI and unemployment the same).
+    years = sorted((p.parent.name for p in ARCHIVE.glob("*/index.html") if re.fullmatch(r"\d{4}", p.parent.name)), reverse=True)
+
+    def year_row(y):
+        R = json.loads((HERE / "data" / "recap" / f"{y}.json").read_text(encoding="utf-8"))
+        S = json.loads((HERE / "data" / "summary" / f"recap-{y}.json").read_text(encoding="utf-8"))
+        by = {r["t"]: r for r in R["rows"]}
+        rt = {r["t"]: r for r in R["rates"]}
+
+        def ytd(t):
+            return pv(by[t]["ytd"]) if t in by else None
+
+        def lvl(t):
+            r = rt.get(t)
+            return C(cl(-round((r["last"] - r["base"]) * 100)), f"{r['last']:.2f}%") if r else None
+
+        def econ(t):
+            e = R["econ"].get(t)
+            if not e:
+                return None
+            last = next((v for _, v in reversed(e["months"]) if v is not None), None)
+            return None if last is None else C(cl(-round(last - e["base"], 1)), f"{last:.1f}%")
+        v = R["vix"]["last"]
+        cells = [ytd("SPY"), ytd("QQQ"), ytd("VXUS"), C(fear_class(band(v, VIX_BANDS)[1], VIX_BANDS), f"{v:.1f}"),
+                 lvl("DGS2"), lvl("DGS10"), lvl("DGS30"), lvl("DFF"), econ("CPIAUCSL"), econ("UNRATE"), lvl("MORTGAGE30US"),
+                 ytd("CL=F"), ytd("GC=F"), ytd("DX-Y.NYB"), ytd("BTC-USD")]
+        return (f"<tr class='year'><td data-v='{y}1231'><a href='../{y}/index.html'>{y} Full Year</a></td><td class='hd'>{E(S.get('headline', ''))}</td>"
+                + "".join(f"<td>{rich(c or NA)}</td>" for c in cells) + "</tr>")
+    year_rows = {f"{y}1231": year_row(y) for y in years}
+    for key, row in year_rows.items():  # newest first: before the first week older than the year's end
+        at = next((i for i, w in enumerate(weeks) if w < key), len(weeks))
+        rows.insert(at + sum(1 for k in year_rows if k > key), row)
     if demo and rows:
         # Demo only: the real weeks repeated, marked, to fill 120 rows.
         real = list(rows)
         while len(rows) < 120:
             rows.append(real[len(rows) % len(real)].replace(" <span class='mut latest'>Latest</span>", "")
                         .replace("</a></td>", "</a> <span class='mut latest'>Demo copy</span></td>", 1))
-    heads = "<th>Week Ending</th><th class='hd'>Headline</th>" + "".join(f"<th>{h}</th>" for h, _ in COLS)
+    heads = ("<th aria-sort='descending'><button type='button'>Report</button></th><th class='hd'><button type='button'>Headline</button></th>"
+             + "".join(f"<th><button type='button'>{h}</button></th>" for h, _ in COLS))
     total = len(rows)
     # 52 weeks at a time: the rest are in the page (search engines and readers
-    # without JavaScript get them all) and are shown 52 more each time the box
-    # is scrolled to the bottom.
-    script = ("<script>(function(){var b=document.querySelector('.scroll'),r=[].slice.call(b.querySelectorAll('tbody tr')),"
-              f"s=document.querySelector('.shown'),k={PAGE},n=k;"
-              "function show(){r.forEach(function(x,i){x.hidden=i>=n;});"
-              "s.textContent=n>=r.length?'All '+r.length+' weeks shown.':'Showing the latest '+n+' of '+r.length+' weeks. Scroll down in the table for more.';}"
-              "show();b.addEventListener('scroll',function(){if(n<r.length&&b.scrollTop+b.clientHeight>=b.scrollHeight-60){n+=k;show();}});})();</script>\n")
+    # without JavaScript get them all) and are shown 52 more each time the page
+    # nears its bottom.
+    # Filters and sorting (owner, 2026-12-26): All Reports, Weekly Reports or
+    # Full Year Reports, and every column header sorts (click again to flip;
+    # numbers start highest first, headlines A to Z, n/a always last). The
+    # 52-at-a-time loading applies to whatever is shown.
+    script = ("<script>(function(){var b=document.querySelector('.scroll.wk'),tb=b.querySelector('tbody'),r=[].slice.call(tb.rows),"
+              f"s=document.querySelector('.shown.wks'),k={PAGE},n=k,f='all',col=0,dir=-1,"
+              "hs=[].slice.call(b.querySelectorAll('thead th'));"
+              "function val(x,c){var t=x.cells[c];if(c===0)return t.getAttribute('data-v');var v=t.textContent.trim();"
+              "if(c===1)return v.toLowerCase();var m=parseFloat(v.replace(/[^0-9.\\-]/g,''));return isNaN(m)?null:m;}"
+              "function list(){return r.filter(function(x){return f==='all'||(f==='year')===x.classList.contains('year');});}"
+              "function show(){var L=list();r.forEach(function(x){x.hidden=true;});L.forEach(function(x,i){x.hidden=i>=n;});"
+              "s.textContent=n>=L.length?'All '+L.length+' reports shown.':'Showing '+n+' of '+L.length+' reports. Scroll down for more.';}"
+              "function sort(){r.sort(function(a,c){var x=val(a,col),y=val(c,col);if(x===y)return 0;if(x===null)return 1;if(y===null)return -1;return (x<y?-1:1)*dir;});"
+              "r.forEach(function(x){tb.appendChild(x);});hs.forEach(function(h,i){if(i===col)h.setAttribute('aria-sort',dir<0?'descending':'ascending');else h.removeAttribute('aria-sort');});}"
+              "hs.forEach(function(h,i){h.querySelector('button').addEventListener('click',function(){if(col===i)dir=-dir;else{col=i;dir=i===1?1:-1;}sort();n=k;show();});});"
+              "[].forEach.call(document.querySelectorAll('.filt button'),function(btn,_,all){btn.addEventListener('click',function(){f=btn.getAttribute('data-f');"
+              "[].forEach.call(document.querySelectorAll('.filt button'),function(o){o.setAttribute('aria-pressed',o===btn?'true':'false');});n=k;show();});});"
+              "show();window.addEventListener('scroll',function(){if(list().length>n&&window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-600){n+=k;show();}});})();</script>\n")
     body = ("<body>\n<main>\n"
             '<nav class="crumbs" aria-label="Breadcrumb"><a href="../../index.html">Azqato Invests</a><span aria-hidden="true">/</span>'
             '<a href="../../indices/index.html">Indices &amp; ETFs</a><span aria-hidden="true">/</span>'
             '<a href="../index.html">Weekly Report</a><span aria-hidden="true">/</span><span aria-current="page">Past Reports</span></nav>\n'
-            '<div class="head"><div><h1>Past Weekly Reports</h1></div></div>\n'
+            '<div class="head"><div><h1>Past Reports</h1></div></div>\n'
             # No subtitle or intro text (owner, 2026-11-30).
-            "<div class='card scroll' tabindex='0' role='region' aria-label='Past Weekly Reports table'><table class='past'><thead><tr>" + heads + "</tr></thead><tbody>"
+            "<div class='filt' role='group' aria-label='Show'><button type='button' class='btn' data-f='all' aria-pressed='true'>All Reports</button>"
+            "<button type='button' class='btn' data-f='week' aria-pressed='false'>Weekly Reports</button>"
+            "<button type='button' class='btn' data-f='year' aria-pressed='false'>Full Year Reports</button></div>\n"
+            "<div class='card scroll wk' tabindex='0' role='region' aria-label='Past Reports table'><table class='past'><thead><tr>" + heads + "</tr></thead><tbody>"
             + "".join(rows) + "</tbody></table></div>\n"
-            f"<p class='shown'>{total} weeks.</p>\n" + script +
+            f"<p class='shown wks'>{total} reports.</p>\n" + script +
             '<footer>Information only, not advice. <a href="../index.html">Latest Weekly Report</a> · <a href="../../index.html">Azqato Invests</a> · '
             '<a href="../../indices/method.html">Index &amp; ETF Method</a></footer>\n</main>\n</body>\n</html>\n')
     page = head + "</head>\n" + body
@@ -1531,7 +1594,7 @@ def archive_page(demo=None):
         for rel, url in (("../../indices/method.html", SITE + "indices/method"), ("../../indices/index.html", SITE + "indices/"),
                          ("../../index.html", SITE), ("../index.html", SITE + "weekly/")):
             page = page.replace(f'href="{rel}', f'href="{url}').replace(f"href='{rel}", f"href='{url}")
-        page = re.sub(r"href='\.\./(\d{8})/index\.html'", lambda m: f"href='{SITE}weekly/{m.group(1)}/'", page)
+        page = re.sub(r"href='\.\./(\d{8}|\d{4})/index\.html'", lambda m: f"href='{SITE}weekly/{m.group(1)}/'", page)
         assert 'href="../' not in page and "href='../" not in page, "a relative site link is left in the demo"
         page = page.replace('<nav class="crumbs"', DEMO_NOTE + '<nav class="crumbs"', 1)
         pathlib.Path(demo).write_text(page, encoding="utf-8", newline="\n")

@@ -5,6 +5,24 @@ Format: `[version] - YYYY-MM-DD`
 
 ---
 
+## [2.63.0] - 2026-12-26
+
+### Added
+- **2025 Yearly Investing Report is live** at `/invests/weekly/2025/` (roadmap item 34), after the owner's review of
+the demo, and listed in the sitemap.
+- **Past Reports** (`/invests/weekly/archive/`, owner's requests):
+  - The 2025 recap is a "2025 Full Year" row in the table, placed at the year's end, with the same columns for the
+  full year: SPY, QQQ, VXUS, oil, gold, the dollar and Bitcoin over the year; the VIX, yields, Fed funds, CPI,
+  unemployment and the mortgage rate at year end, colored by their change over the year.
+  - Filter buttons: All Reports, Weekly Reports, Full Year Reports.
+  - Sortable columns: click a header to sort (numbers highest first, click again to flip; headlines A to Z; n/a
+  last). The first column is now "Report".
+
+### Changed
+- Past Reports scrolls with the page instead of in its own box: the header row sticks to the window on wide
+screens, and 52 more rows load as the page nears its bottom. Dark mode uses dark scrollbars.
+- Renamed **Past Weekly Reports** to **Past Reports** (page title, heading, sidebar and search).
+
 ## [2.62.0] - 2026-12-26
 
 ### Added

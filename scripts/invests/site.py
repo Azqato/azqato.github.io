@@ -74,20 +74,22 @@ EXTRA_PAGES = [
     # Past Weekly Reports (owner, 2026-11-30, 2.51.0): every dated report, built
     # by the same build.py; the dated reports themselves stay out of the
     # sidebar and search (weekly_archive() lists them in the sitemap).
-    ("weekly/archive/index.html", "Past Weekly Reports", "Indices & ETFs",
-     "Past Weekly Reports: every Weekly Investing Report, newest first, each kept as it was published, "
+    # Renamed Past Reports (owner, 2026-12-26) when the yearly recaps joined it.
+    ("weekly/archive/index.html", "Past Reports", "Indices & ETFs",
+     "Past Reports: every Weekly Investing Report and Full Year report, newest first, each kept as it was published, "
      "with each week's headline, SPY, QQQ and VXUS returns, the VIX, the 2, 10 and 30-year Treasury yields, "
      "the Fed funds rate, CPI, the 30-year mortgage rate, oil, gold, the US dollar and Bitcoin."),
 ]
 
 
 def weekly_archive():
-    """Each Weekly Investing Report's permanent copy, weekly/<YYYYMMDD>/index.html
+    """Each Weekly Investing Report's permanent copy, weekly/<YYYYMMDD>/index.html,
+    and each yearly recap, weekly/<YYYY>/index.html (roadmap item 34)
     (written by scripts/invests/weekly/build.py, owner 2026-11-30), newest first.
     Listed in the sitemap only: the sidebar and search keep the one Weekly
     Report entry, and the latest report links to the past ones."""
     return sorted((p.relative_to(ROOT).as_posix() for p in (ROOT / "weekly").glob("*/index.html")
-                   if re.fullmatch(r"\d{8}", p.parent.name)), reverse=True)
+                   if re.fullmatch(r"\d{8}|\d{4}", p.parent.name)), reverse=True)
 
 
 GROUPS = ["Individual Stocks", "Indices & ETFs", "Leveraged Strategies", "Resources"]
